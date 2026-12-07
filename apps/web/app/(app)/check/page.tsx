@@ -25,7 +25,7 @@ export default function Check() {
       <h1 className="h1">Check any agent</h1>
       <p className="lede">The checks the box office runs before it deals with an agent, on any agent in the Concordium testnet Agent Registry: the seven custody checks Concordium recommends, plus the identity provider behind the owner, business or person, and the CIS-8 key binding read again from chain.</p>
       <div style={{ display: 'flex', gap: 8 }}>
-        <input className="btn" style={{ borderRadius: 10, width: 260 }} value={id} onChange={(e) => setId(e.target.value)} placeholder="token id or badge" />
+        <input className="btn" style={{ borderRadius: 2, width: 260 }} value={id} onChange={(e) => setId(e.target.value)} placeholder="token id or badge" />
         <button className="btn primary" disabled={busy} onClick={run}>{busy ? 'Reading the chain…' : 'Check'}</button>
       </div>
       {error ? <p className="small" style={{ color: 'var(--refuse)' }}>{error}</p> : null}

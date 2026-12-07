@@ -70,7 +70,7 @@ export default function Gate() {
     <main className="page" data-surface="gate" style={{ maxWidth: 1100 }}>
       <h1 className="h1">Gate</h1>
       <p className="lede">The fan’s phone shows a pass that changes every 15 seconds: a fresh zero-knowledge proof of the ticket for this gate and this moment. The steward learns the seat and nothing about the person. A screenshot goes stale; a resold ticket is revoked; a ticket works once.</p>
-      <select className="btn" style={{ borderRadius: 10, marginBottom: 20 }} value={pick} onChange={(e) => { setPass(null); setVerdict(null); setPick(e.target.value); }}>
+      <select className="btn" style={{ borderRadius: 2, marginBottom: 20 }} value={pick} onChange={(e) => { setPass(null); setVerdict(null); setPick(e.target.value); }}>
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
       <div className="grid cols-12">

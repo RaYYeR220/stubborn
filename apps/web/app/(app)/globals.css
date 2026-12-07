@@ -1,29 +1,29 @@
 :root {
-  --ground: #f3f1ec;
-  --raise: #f9f8f5;
+  --ground: #eef1ec;
+  --raise: #f7f9f6;
   --card: #ffffff;
-  --ink: #12110e;
-  --ink-2: #4a463f;
-  --ink-3: #8a857b;
-  --hair: rgba(18, 17, 14, 0.1);
-  --hair-2: rgba(18, 17, 14, 0.16);
-  --accent: #4b3cf0;
-  --accent-soft: #eeecfe;
+  --ink: #0d1311;
+  --ink-2: #3a4540;
+  --ink-3: #66736c;
+  --hair: rgba(13, 19, 17, 0.1);
+  --hair-2: rgba(13, 19, 17, 0.16);
+  --accent: #0a87a4;
+  --accent-soft: #e7f8fb;
   --accent-ink: #ffffff;
-  --refuse: #d4472f;
-  --refuse-soft: #fbe9e5;
-  --admit: #158a55;
-  --pending: #8a857b;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 20px;
-  --font-display: var(--font-display-face, ui-sans-serif, system-ui);
-  --font-body: var(--font-body-face, ui-sans-serif, system-ui);
-  --font-mono: var(--font-mono-face, ui-monospace, SFMono-Regular, Menlo, monospace);
+  --refuse: #d9442f;
+  --refuse-soft: #fbeae6;
+  --admit: #0a87a4;
+  --pending: #a3b0a8;
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 4px;
+  --font-display: 'Familjen Grotesk', ui-sans-serif, system-ui;
+  --font-body: 'Figtree', ui-sans-serif, system-ui;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-[data-surface='boxoffice'] { --accent: #2b5fd9; --accent-soft: #e8eefc; }
-[data-surface='gate'] { --accent: var(--admit); --accent-soft: #e5f4ec; }
+[data-surface='boxoffice'] { --accent: #0b6a80; --accent-soft: #e3f3f6; }
+[data-surface='gate'] { --accent: #0ea5c6; --accent-soft: #e7f8fb; --admit: #0ea5c6; }
 [data-surface='judge'] { --accent: var(--ink); --accent-soft: #ecebe7; }
 
 * { box-sizing: border-box; }
@@ -43,7 +43,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .nav .net { font-size: 12px; color: var(--ink-3); }
 
 .page { max-width: 1320px; margin: 0 auto; padding: 32px; }
-.h1 { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.04em; font-size: 44px; line-height: 1.05; margin: 0 0 8px; }
+.h1 { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.045em; font-size: 56px; line-height: 1.05; margin: 0 0 8px; }
 .h2 { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.02em; font-size: 22px; margin: 0 0 12px; }
 .lede { color: var(--ink-2); font-size: 16px; max-width: 760px; line-height: 1.5; margin: 0 0 28px; }
 
@@ -54,12 +54,12 @@ input, select, textarea { font: inherit; color: inherit; }
 .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
 @media (max-width: 980px) { .cols-12 > * { grid-column: span 12 !important; } .page { padding: 20px; } .h1 { font-size: 34px; } }
 
-.btn { border: 1px solid var(--hair-2); background: var(--card); color: var(--ink); border-radius: 999px; padding: 9px 16px; font-size: 14px; transition: border-color .15s, background .15s; }
+.btn { border: 1px solid var(--hair-2); background: var(--card); color: var(--ink); border-radius: var(--radius-sm); padding: 9px 16px; font-size: 14px; transition: border-color .15s, background .15s; }
 .btn:hover { border-color: var(--ink-3); }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 .btn.danger { color: var(--refuse); border-color: color-mix(in srgb, var(--refuse) 40%, transparent); }
 .btn:disabled { opacity: .5; cursor: default; }
-.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--hair-2); font-size: 12px; color: var(--ink-2); background: var(--card); }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: var(--radius-sm); border: 1px solid var(--hair-2); font-size: 12px; color: var(--ink-2); background: var(--card); }
 .chip.ok { color: var(--admit); border-color: color-mix(in srgb, var(--admit) 35%, transparent); }
 .chip.no { color: var(--refuse); border-color: color-mix(in srgb, var(--refuse) 35%, transparent); }
 .tag { font-family: var(--font-mono); font-size: 11px; letter-spacing: .04em; padding: 2px 6px; border-radius: 4px; background: var(--refuse-soft); color: var(--refuse); }

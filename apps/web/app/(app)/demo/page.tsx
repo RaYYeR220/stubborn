@@ -133,13 +133,13 @@ export default function Demo() {
               ))}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 80px', gap: 8, marginTop: 14 }}>
-              <select value={eventId} onChange={(e) => setEventId(e.target.value)} className="btn" style={{ borderRadius: 10 }}>
+              <select value={eventId} onChange={(e) => setEventId(e.target.value)} className="btn" style={{ borderRadius: 2 }}>
                 {events.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
               </select>
-              <select value={section} onChange={(e) => setSection(e.target.value)} className="btn" style={{ borderRadius: 10 }}>
+              <select value={section} onChange={(e) => setSection(e.target.value)} className="btn" style={{ borderRadius: 2 }}>
                 {event?.sections.map((s) => <option key={s.id} value={s.id}>{s.id} · {s.name} · {ccd(s.faceValue)}</option>)}
               </select>
-              <input type="number" min={1} max={4} value={quantity} onChange={(e) => setQuantity(Number(e.target.value))} className="btn" style={{ borderRadius: 10 }} />
+              <input type="number" min={1} max={4} value={quantity} onChange={(e) => setQuantity(Number(e.target.value))} className="btn" style={{ borderRadius: 2, width: "100%", minWidth: 0 }} />
             </div>
             {sec ? <p className="small muted" style={{ margin: '8px 2px 0' }}>{sec.name}: {RULE[sec.zone]} · {sec.free} seats left</p> : null}
             <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
@@ -151,7 +151,7 @@ export default function Demo() {
               )}
             </div>
             <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-              <input value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Or ask the agent: “two seats behind the home goal for Sweden”" className="btn" style={{ flex: 1, borderRadius: 10 }} />
+              <input value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Or ask the agent: “two seats behind the home goal for Sweden”" className="btn" style={{ flex: 1, borderRadius: 2 }} />
               <button className="btn" disabled={!!running || !message.trim()} onClick={chat}>Ask</button>
             </div>
           </div>
@@ -161,7 +161,7 @@ export default function Demo() {
             <p className="small muted" style={{ marginTop: -6 }}>Each one runs against the live box office. Nothing is faked.</p>
             <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               {attacks.map((a) => (
-                <button key={a.id} className="btn danger" style={{ borderRadius: 12, textAlign: 'left', padding: '10px 12px' }} disabled={!!running} onClick={() => attack(a)} title={a.story}>
+                <button key={a.id} className="btn danger" style={{ borderRadius: 2, textAlign: 'left', padding: '10px 12px' }} disabled={!!running} onClick={() => attack(a)} title={a.story}>
                   {a.title}
                 </button>
               ))}
