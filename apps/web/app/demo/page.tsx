@@ -6,7 +6,7 @@ import { Steps } from '@/components/Steps';
 
 type Persona = {
   slug: string; label: string; agentId: string; badge: string; wallet: string; owner: { adult: boolean; homeCountry: string };
-  fan: { adult: boolean; homeFan: boolean } | null; tickets: { eventId: string; seat: { section: string; row: string; seat: string }; status: string }[];
+  fan: { adult: boolean; homeFan: boolean; revokedAt: string | null } | null; tickets: { eventId: string; seat: { section: string; row: string; seat: string }; status: string }[];
 };
 type Section = { id: string; name: string; zone: string; faceValue: string; free: number };
 type EventView = { id: string; title: string; venue: string; startsAt: string; sections: Section[] };
@@ -83,6 +83,17 @@ export default function Demo() {
       ],
     }));
 
+  const revoke = () =>
+    go(`${persona?.label ?? slug}: owner pulls Verified Fan`, `/api/personas/${slug}/revoke`, {}, (d) => ({
+      kind: 'ok', title: 'Revoked on chain. The next purchase will be refused.', lines: [{ text: 'revocation', link: d.txHash ? explorerTx(d.txHash) : undefined }],
+    }));
+
+  const enroll = () =>
+    go(`${persona?.label ?? slug}: owner verifies again`, `/api/personas/${slug}/enroll`, {}, (d) => ({
+      kind: 'ok', title: `New Verified Fan credential issued (adult ${d.adult ? '✓' : '✕'}, lives in Denmark ${d.homeFan ? '✓' : '✕'})`,
+      lines: [{ text: 'credential', link: d.credential?.txHash ? explorerTx(d.credential.txHash) : undefined }, { text: 'enrolment receipt', link: `/receipts/${d.receipt}` }],
+    }));
+
   const chat = () =>
     go(`${persona?.label ?? slug}: chat`, `/api/personas/${slug}/chat`, { message }, (d) => ({ kind: 'ok', title: 'Agent replied', lines: [{ text: d.reply }] }));
 
@@ -116,6 +127,7 @@ export default function Demo() {
                     <span className={`chip ${p.fan?.adult ? 'ok' : 'no'}`}>{p.fan?.adult ? 'proved 18+' : 'not 18+'}</span>
                     <span className={`chip ${p.fan?.homeFan ? 'ok' : 'no'}`}>{p.fan?.homeFan ? 'proved: lives in Denmark' : 'not a Denmark resident'}</span>
                     <span className="chip">{p.tickets.filter((t) => t.status === 'active').length} active ticket(s)</span>
+                    {p.fan?.revokedAt ? <span className="chip no">Verified Fan pulled by owner</span> : null}
                   </div>
                 </label>
               ))}
@@ -130,8 +142,13 @@ export default function Demo() {
               <input type="number" min={1} max={4} value={quantity} onChange={(e) => setQuantity(Number(e.target.value))} className="btn" style={{ borderRadius: 10 }} />
             </div>
             {sec ? <p className="small muted" style={{ margin: '8px 2px 0' }}>{sec.name}: {RULE[sec.zone]} · {sec.free} seats left</p> : null}
-            <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+            <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
               <button className="btn primary" disabled={!!running || !eventId} onClick={buy}>Buy {quantity} at face value</button>
+              {persona?.fan && !persona.fan.revokedAt ? (
+                <button className="btn danger" disabled={!!running} onClick={revoke} title="The owner's kill switch: revoke the agent's Verified Fan credential on chain">Owner pulls Verified Fan</button>
+              ) : (
+                <button className="btn" disabled={!!running} onClick={enroll} title="The owner proves again from their identity; a new credential is issued">Owner verifies again</button>
+              )}
             </div>
             <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
               <input value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Or ask the agent: “two seats behind the home goal for Sweden”" className="btn" style={{ flex: 1, borderRadius: 10 }} />

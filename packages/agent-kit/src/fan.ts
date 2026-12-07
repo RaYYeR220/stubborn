@@ -12,7 +12,7 @@ import {
 import { x402Fetch, X402ClientError, type CredentialProofInfo } from '@stubborn/x402-ccd';
 import { presentCredential } from '@stubborn/chain/presentation';
 import { issuedCredentialFromJson, heldCredential } from '@stubborn/chain/issue';
-import { explorer } from '@stubborn/chain';
+import { explorer, revokeAsHolder } from '@stubborn/chain';
 import { deepCheck } from '@stubborn/registry';
 import type { AgentStore, HeldKey, HeldTicket } from './store.ts';
 
@@ -134,6 +134,23 @@ export class FanAgent {
     this.opts.store.save(state);
     this.step({ kind: 'check', ok: true, title: 'Verified Fan credential issued to this agent', detail: `adult: ${result.adult ? 'yes' : 'no'} · home fan: ${result.homeFan ? 'yes' : 'no'}`, link: explorer.tx(result.credential.txHash) });
     return result;
+  }
+
+  /**
+   * The owner's kill switch: revokes the agent's Verified Fan credential on chain (signed with the credential's own
+   * key, relayed and paid by the agent's wallet). From the next block every box office that checks sees it revoked.
+   */
+  async revokeFan(reason = 'Withdrawn by the owner') {
+    const fan = this.state.fan;
+    if (!fan) throw new Error('nothing to revoke: this agent holds no Verified Fan credential');
+    const c = issuedCredentialFromJson(fan.credential as never);
+    this.step({ kind: 'call', title: 'Owner pulls the agent’s Verified Fan credential', detail: 'holder-signed revocation in the credential registry' });
+    const r = await revokeAsHolder({ registry: c.registry, sender: this.opts.wallet, holder: fan.key, reason });
+    const state = this.state;
+    if (state.fan) Object.assign(state.fan, { revokedAt: new Date().toISOString(), revokeTx: r.txHash });
+    this.opts.store.save(state);
+    this.step({ kind: 'check', ok: true, title: 'Verified Fan credential revoked on chain', detail: 'any box office that checks now sees it revoked', link: explorer.tx(r.txHash) });
+    return r;
   }
 
   // ---------------------------------------------------------------- buying

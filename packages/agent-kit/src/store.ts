@@ -24,7 +24,7 @@ export interface HeldTicket {
 }
 
 export interface AgentState {
-  fan?: { fanId: string; adult: boolean; homeFan: boolean; key: HeldKey; credential: IssuedCredential; enrolledAt: string; receipt: string };
+  fan?: { fanId: string; adult: boolean; homeFan: boolean; key: HeldKey; credential: IssuedCredential; enrolledAt: string; receipt: string; revokedAt?: string; revokeTx?: string };
   tickets: HeldTicket[];
   /** Keys generated for a quote that has not been paid yet. */
   pending: Record<string, HeldKey[]>;

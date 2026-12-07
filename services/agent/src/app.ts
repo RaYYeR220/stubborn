@@ -91,7 +91,7 @@ export function createAgentApp(opts: AgentAppOptions) {
       return {
         slug: p.slug, label: p.label, owner: p.owner, mandate: p.mandate, agentId: s.tokenId, badge: s.badge, wallet: s.wallet?.address,
         walletExplorer: s.wallet ? explorer.account(s.wallet.address) : null, card: s.card?.url,
-        fan: st.fan ? { fanId: st.fan.fanId, adult: st.fan.adult, homeFan: st.fan.homeFan, credentialTx: st.fan.credential.txHash, enrolledAt: st.fan.enrolledAt } : null,
+        fan: st.fan ? { fanId: st.fan.fanId, adult: st.fan.adult, homeFan: st.fan.homeFan, credentialTx: st.fan.credential.txHash, enrolledAt: st.fan.enrolledAt, revokedAt: st.fan.revokedAt ?? null, revokeTx: st.fan.revokeTx ?? null } : null,
         tickets: st.tickets.map((t) => ({ eventId: t.eventId, seat: t.seat, status: t.status, ticketKey: t.key.public, paymentTx: t.paymentTx, credentialTx: t.credential.txHash })),
       };
     }))),
@@ -104,6 +104,12 @@ export function createAgentApp(opts: AgentAppOptions) {
       const { agent, owner } = makeAgent(ctx, slug, onStep);
       return agent.enroll(owner);
     });
+  });
+
+  app.post('/api/personas/:slug/revoke', (c) => {
+    const slug = c.req.param('slug');
+    personaInfo(slug);
+    return run(c, slug, (onStep) => makeAgent(ctx, slug, onStep).agent.revokeFan());
   });
 
   app.post('/api/personas/:slug/buy', async (c) => {
