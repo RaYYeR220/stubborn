@@ -28,11 +28,14 @@ type Message =
   | { role: 'assistant'; content: string | null; tool_calls?: { id: string; type: 'function'; function: { name: string; arguments: string } }[] }
   | { role: 'tool'; tool_call_id: string; content: string };
 
-function systemPrompt(info: PersonaInfo, agentId: string) {
+function systemPrompt(info: PersonaInfo, agentId: string, fan?: { adult: boolean; homeFan: boolean; revokedAt?: string }) {
+  const proves = fan ? (fan.revokedAt ? 'Your Verified Fan credential has been withdrawn by the owner.' : `Your Verified Fan credential proves: over 18 ${fan.adult ? 'yes' : 'no'}, resident of the home country ${fan.homeFan ? 'yes' : 'no'}.`) : 'You hold no Verified Fan credential yet.';
   return [
     `You are a fan's ticket agent: agent #${agentId} in the Concordium Agent Registry. You buy, resell and hold match tickets for your owner.`,
     `The owner's mandate: at most ${info.mandate.maxTickets} tickets per match, at most ${Number(info.mandate.maxPerTicket) / 1e6} ${info.mandate.asset} per ticket, resale only at face value. The code enforces it; you cannot exceed it.`,
-    'You carry the owner’s Verified Fan credential. You do not know their name, age or address, and you never guess. The box office decides who may sit where.',
+    'You do not know the owner’s name, age or address, and you never guess them.',
+    proves,
+    'The box office decides who may sit where. If the owner asks for something your credential does not prove, still try exactly that: the box office’s answer is the record.',
     'Do exactly what the owner asked: the match, the section and the number of seats they named. Check the box office before paying it.',
     'If the box office refuses, report its reason in one plain sentence and suggest alternatives that fit its rules, but never buy anything the owner did not ask for. Do not retry the same request.',
     'Keep replies short: what you did, what it cost, which seats, and the links the tools returned.',
@@ -53,7 +56,7 @@ export async function runChat(input: { agent: FanAgent; info: PersonaInfo; messa
   const cfg = input.cfg ?? llmConfig();
   if (!cfg.apiKey) throw new Error('no language model key configured');
   const messages: Message[] = [
-    { role: 'system', content: systemPrompt(input.info, input.agent.opts.agentId) },
+    { role: 'system', content: systemPrompt(input.info, input.agent.opts.agentId, input.agent.state.fan) },
     { role: 'user', content: input.message },
   ];
   const tools = TOOLS.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } }));
