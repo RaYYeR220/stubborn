@@ -114,6 +114,15 @@ Tools: `list_matches`, `check_box_office`, `buy_tickets`, `my_tickets`, `list_re
 
 The agent kit (`packages/agent-kit`) is the same logic as a library: `new FanAgent({...}).buy({ eventId, section, quantity })`.
 
+## Found along the way
+
+Things we hit in Concordium’s stack while building this, reported upstream:
+
+- `@concordium/web-sdk` 12.1.0 computes a hash the node never knows for sponsored (V1) transactions, reproduced on testnet: [concordium-node-sdk-js#728](https://github.com/Concordium/concordium-node-sdk-js/issues/728#issuecomment-7483684411).
+- x402’s Concordium settle can report a finalized payment as failed (load-balancer NOT_FOUND window, 502 on submit): [x402#4492](https://github.com/x402-foundation/x402/issues/4492#issuecomment-7483703143).
+- Identity in x402: our request-bound `concordium-credential-proof` extension as an implementation report for the proposal: [x402#4182](https://github.com/x402-foundation/x402/issues/4182#issuecomment-7483693979).
+- On testnet the Agent Registry’s sponsor service answers 404 for the testnet network, so registration falls back to self-paid; reported to the Concordium team.
+
 ## Repository
 
 | Path | What |
