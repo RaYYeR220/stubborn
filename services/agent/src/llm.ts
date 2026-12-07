@@ -39,6 +39,16 @@ function systemPrompt(info: PersonaInfo, agentId: string) {
   ].join(' ');
 }
 
+/** A hard daily cap on model calls for a public deployment (each chat makes up to `maxRounds` calls). */
+const daily = { day: '', calls: 0 };
+const DAILY_CAP = Number(process.env.LLM_DAILY_CALL_CAP ?? 600);
+function spendCall() {
+  const today = new Date().toISOString().slice(0, 10);
+  if (daily.day !== today) Object.assign(daily, { day: today, calls: 0 });
+  if (daily.calls >= DAILY_CAP) throw new Error('the agent has reached today’s language-model budget; the buttons still run every flow without it');
+  daily.calls++;
+}
+
 export async function runChat(input: { agent: FanAgent; info: PersonaInfo; message: string; boxOfficeUrl: string; onStep: (s: Step) => void; cfg?: LlmConfig }) {
   const cfg = input.cfg ?? llmConfig();
   if (!cfg.apiKey) throw new Error('no language model key configured');
@@ -50,6 +60,7 @@ export async function runChat(input: { agent: FanAgent; info: PersonaInfo; messa
   let usage = { prompt: 0, completion: 0 };
 
   for (let round = 0; round < cfg.maxRounds; round++) {
+    spendCall();
     const res = await fetch(`${cfg.baseUrl}/chat/completions`, {
       method: 'POST',
       headers: { authorization: `Bearer ${cfg.apiKey}`, 'content-type': 'application/json' },

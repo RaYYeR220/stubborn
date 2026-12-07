@@ -1,0 +1,11 @@
+node_modules
+**/node_modules
+secrets
+spike
+scratch*
+**/*.db
+**/data
+.git
+apps/web/.vercel
+target
+crates/issuer/target

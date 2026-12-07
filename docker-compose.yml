@@ -1,0 +1,40 @@
+# Production layout on a single host. Secrets and state live on the host and are mounted in:
+#   /srv/stubborn/secrets  (read-only: account keys, issuer key, agent keys)
+#   /srv/stubborn/data     (box office database, agents' credential stores)
+# A reverse proxy in front terminates TLS and routes /api/personas, /api/attacks, /api/scoreboard, /mcp and
+# /fake-box-office to the agents service; everything else goes to the box office.
+x-service: &service
+  image: stubborn:latest
+  restart: unless-stopped
+  volumes:
+    - /srv/stubborn/secrets:/secrets:ro
+    - /srv/stubborn/data:/data
+  env_file: /srv/stubborn/stubborn.env
+
+services:
+  facilitator:
+    <<: *service
+    command: ["pnpm", "--filter", "@stubborn/facilitator", "start"]
+    environment:
+      PORT: "4021"
+      SPONSOR_SECRETS: /secrets/sponsor.json
+    ports: ["127.0.0.1:4021:4021"]
+
+  box-office:
+    <<: *service
+    command: ["pnpm", "--filter", "@stubborn/box-office", "start"]
+    depends_on: [facilitator]
+    environment:
+      PORT: "8787"
+      FACILITATOR_URL: http://facilitator:4021
+      DB_PATH: /data/box-office.db
+    ports: ["127.0.0.1:8787:8787"]
+
+  agent:
+    <<: *service
+    command: ["pnpm", "--filter", "@stubborn/agent", "start"]
+    depends_on: [box-office]
+    environment:
+      PORT: "8788"
+      AGENT_STATE_DIR: /data/agents
+    ports: ["127.0.0.1:8788:8788"]
