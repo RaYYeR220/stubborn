@@ -1,0 +1,115 @@
+{
+  "network": "testnet",
+  "chain": "ccd:4221332d34e1694168c2a0c0b3fd0f27",
+  "registries": {
+    "cis8004": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0",
+    "cis8": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12801.0"
+  },
+  "updatedAt": "2026-12-07T10:54:34.947Z",
+  "agents": [
+    {
+      "slug": "boxoffice-agent",
+      "role": "box-office",
+      "name": "Stubborn Box Office",
+      "tokenId": "1950",
+      "badge": "JyP9WsN1tgAeKCeEYCToj",
+      "tokenAddress": "ccd:4221332d34e1694168c2a0c0b3fd0f27/cis-2:JyP9WsN1tgAeKCeEYCToj",
+      "owner": "3vTdVrny85CBMMw5zmcEDq2U2MCmNVP3hF4vqZ3vnVFn625hwh",
+      "ownerIdentityProvider": "Test IDP (Business) (ip 2), valid to 2036-12",
+      "wallet": "39Vq9qbJVxa8voBmKajBtyVzvhP2GXV5wN1JQJgTkhmD4Z75Mg",
+      "agentKey": {
+        "publicKey": "bfb55b7e9faf34c718fe0fdac9fb55c68900d50d93d73b49d856e043ef071d80",
+        "solanaAddress": "DuMGJ1ZsZ2UQaU6mZDkCCfgBxx2gs7cT4ShimPCUsG7h",
+        "did": "did:ccd:testnet:pkc:bfb55b7e9faf34c718fe0fdac9fb55c68900d50d93d73b49d856e043ef071d80",
+        "cis8Namespace": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"
+      },
+      "card": {
+        "url": "https://stubborn-rayyer.vercel.app/agents/boxoffice-agent.json",
+        "sha256": "991f61ac45f30253eaf1492cf0db06d950a912bc23dbc3e24f78eaf09967def2"
+      },
+      "explorer": {
+        "owner": "https://ccdexplorer.io/testnet/account/3vTdVrny85CBMMw5zmcEDq2U2MCmNVP3hF4vqZ3vnVFn625hwh",
+        "wallet": "https://ccdexplorer.io/testnet/account/39Vq9qbJVxa8voBmKajBtyVzvhP2GXV5wN1JQJgTkhmD4Z75Mg",
+        "registry": "https://ccdexplorer.io/testnet/instance/12802/0"
+      }
+    },
+    {
+      "slug": "mikkel-agent",
+      "role": "fan",
+      "name": "Mikkel's ticket agent",
+      "tokenId": "1953",
+      "badge": "JyP9WveTgkfRoaMVnQTf3",
+      "tokenAddress": "ccd:4221332d34e1694168c2a0c0b3fd0f27/cis-2:JyP9WveTgkfRoaMVnQTf3",
+      "owner": "44V1krwc8YDgGCVug6kmyNGpQSe4b5mbzE3LiTCNvsBGqYsTod",
+      "ownerIdentityProvider": "Test IDP (Personal) (ip 0), valid to 2036-12",
+      "wallet": "33jXtfPa7PDr2rM4oSqeTsSpufVgkTqJyoo1KLCKcajex1bBfo",
+      "agentKey": {
+        "publicKey": "ded54c8af4a745c4edf980a1507411ab39628bfbcc42a3d5605a507a33301787",
+        "solanaAddress": "Fzr9o33oVy4q6yfnCVKdEuwWDz8axvwYPa141m38xuz6",
+        "did": "did:ccd:testnet:pkc:ded54c8af4a745c4edf980a1507411ab39628bfbcc42a3d5605a507a33301787",
+        "cis8Namespace": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"
+      },
+      "card": {
+        "url": "https://stubborn-rayyer.vercel.app/agents/mikkel-agent.json",
+        "sha256": "7ed7fcf146011f7234b62b4890ef6bd1cb93c457ac68b73fe1665669b24c94fd"
+      },
+      "explorer": {
+        "owner": "https://ccdexplorer.io/testnet/account/44V1krwc8YDgGCVug6kmyNGpQSe4b5mbzE3LiTCNvsBGqYsTod",
+        "wallet": "https://ccdexplorer.io/testnet/account/33jXtfPa7PDr2rM4oSqeTsSpufVgkTqJyoo1KLCKcajex1bBfo",
+        "registry": "https://ccdexplorer.io/testnet/instance/12802/0"
+      }
+    },
+    {
+      "slug": "sofie-agent",
+      "role": "fan",
+      "name": "Sofie's ticket agent",
+      "tokenId": "1951",
+      "badge": "JyP9WtTVphfa9KsxmkufD",
+      "tokenAddress": "ccd:4221332d34e1694168c2a0c0b3fd0f27/cis-2:JyP9WtTVphfa9KsxmkufD",
+      "owner": "4YGj5mL9ii6Q6cm9yBub2ReyRQPS9QYJ5tATGxRMSo4R3A1uGD",
+      "ownerIdentityProvider": "Test IDP (Personal) (ip 0), valid to 2036-12",
+      "wallet": "4BcPDersYvagSraJRPfJR6LzZ1pgUCsRaJotQUu6theo8axJUz",
+      "agentKey": {
+        "publicKey": "23b4aa027fee46aa8a5f21adbb1bac7125675a8a8ae4505266e1d63658a2b07d",
+        "solanaAddress": "3QP3t5qwJNeuwGYXikCaE7eK3Zo9qtS5U3sjxM2XtTpx",
+        "did": "did:ccd:testnet:pkc:23b4aa027fee46aa8a5f21adbb1bac7125675a8a8ae4505266e1d63658a2b07d",
+        "cis8Namespace": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"
+      },
+      "card": {
+        "url": "https://stubborn-rayyer.vercel.app/agents/sofie-agent.json",
+        "sha256": "8999a44e1c1bc7215105cf9c17549558d24190a5a76c21424cba9154bb261c26"
+      },
+      "explorer": {
+        "owner": "https://ccdexplorer.io/testnet/account/4YGj5mL9ii6Q6cm9yBub2ReyRQPS9QYJ5tATGxRMSo4R3A1uGD",
+        "wallet": "https://ccdexplorer.io/testnet/account/4BcPDersYvagSraJRPfJR6LzZ1pgUCsRaJotQUu6theo8axJUz",
+        "registry": "https://ccdexplorer.io/testnet/instance/12802/0"
+      }
+    },
+    {
+      "slug": "teen-agent",
+      "role": "fan",
+      "name": "Freja's ticket agent",
+      "tokenId": "1952",
+      "badge": "JyP9WuYykjAVyT7jn8ZEe",
+      "tokenAddress": "ccd:4221332d34e1694168c2a0c0b3fd0f27/cis-2:JyP9WuYykjAVyT7jn8ZEe",
+      "owner": "4tDSHRA5YEMMDy2PpmaJGi9ubhHKUEcjTBXDQoDMYVxufXB9tb",
+      "ownerIdentityProvider": "Test IDP (Personal) (ip 0), valid to 2036-12",
+      "wallet": "4FXdZZV7pVmQZ5KixAQGfwn7StfGSSeF5mRJE85JDdt9be3uUE",
+      "agentKey": {
+        "publicKey": "5ce40bc789c5f0d8ec16100e746a6a5c7ffd009444d4ff6f375ade9c3621dc6e",
+        "solanaAddress": "7FcCD5JPHXgnqToJXLyZjUi3BFW5Vrc4DPtbHW6Bz8j7",
+        "did": "did:ccd:testnet:pkc:5ce40bc789c5f0d8ec16100e746a6a5c7ffd009444d4ff6f375ade9c3621dc6e",
+        "cis8Namespace": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"
+      },
+      "card": {
+        "url": "https://stubborn-rayyer.vercel.app/agents/teen-agent.json",
+        "sha256": "46543ab92c5fc3599a955d17950d8f6be3cca665dad6511db616ae2dbd946d58"
+      },
+      "explorer": {
+        "owner": "https://ccdexplorer.io/testnet/account/4tDSHRA5YEMMDy2PpmaJGi9ubhHKUEcjTBXDQoDMYVxufXB9tb",
+        "wallet": "https://ccdexplorer.io/testnet/account/4FXdZZV7pVmQZ5KixAQGfwn7StfGSSeF5mRJE85JDdt9be3uUE",
+        "registry": "https://ccdexplorer.io/testnet/instance/12802/0"
+      }
+    }
+  ]
+}

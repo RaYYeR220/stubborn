@@ -1,0 +1,126 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "Stubborn Box Office",
+  "description": "Box office agent of Stubborn Box Office ApS. Sells match tickets only to verified fan agents, runs face-value resale and issues gate passes. Owned by a business identity on Concordium; payments go to a dedicated wallet.",
+  "version": "1.0.0",
+  "provider": {
+    "organization": "Stubborn Box Office ApS",
+    "url": "https://stubborn-rayyer.vercel.app"
+  },
+  "supportedInterfaces": [
+    {
+      "url": "https://stubborn-rayyer.vercel.app/api/a2a/boxoffice-agent",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "extensions": [
+      {
+        "uri": "https://docs.concordium.com/a2a-extensions/concordium-badge/v1",
+        "description": "Verified by Concordium badge — on-chain agent identity in a CIS-8004 registry",
+        "required": false,
+        "params": {
+          "tokenAddress": "ccd:4221332d34e1694168c2a0c0b3fd0f27/cis-2:JyP9WsN1tgAeKCeEYCToj",
+          "owner": {
+            "account": "ccd:4221332d34e1694168c2a0c0b3fd0f27:3vTdVrny85CBMMw5zmcEDq2U2MCmNVP3hF4vqZ3vnVFn625hwh"
+          },
+          "agentWallet": "ccd:4221332d34e1694168c2a0c0b3fd0f27:39Vq9qbJVxa8voBmKajBtyVzvhP2GXV5wN1JQJgTkhmD4Z75Mg",
+          "contracts": {
+            "cis8004": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0",
+            "cis8": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12801.0"
+          },
+          "externalReference": {
+            "kind": "Cis8",
+            "namespace": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+            "identifier": "DuMGJ1ZsZ2UQaU6mZDkCCfgBxx2gs7cT4ShimPCUsG7h",
+            "contractAddress": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12801.0"
+          },
+          "services": {
+            "a2a": "https://stubborn-rayyer.vercel.app/api/a2a/boxoffice-agent",
+            "x402": "https://stubborn-rayyer.vercel.app/api/x402/tickets"
+          },
+          "verify": "Resolve tokenAddress via CIS-8004 agent_of; confirm owner + status is Active + card SHA-256 equals metadata_hash.",
+          "verification": {
+            "service": "Concordium Agent Registry",
+            "verifyUrl": "https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9WsN1tgAeKCeEYCToj",
+            "mcp": "https://agent-registry-mcp.concordium.com/mcp",
+            "docs": "https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/concordium-badge.html"
+          }
+        }
+      }
+    ]
+  },
+  "defaultInputModes": [
+    "application/json",
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+  ],
+  "skills": [
+    {
+      "id": "sell-tickets",
+      "name": "Sell tickets",
+      "description": "Quotes and sells match tickets to fan agents. Payment is CCD over x402. The buying agent must carry a live Verified by Concordium badge and prove age and residency with its owner's credentials before a ticket is issued.",
+      "tags": [
+        "tickets",
+        "x402",
+        "ccd",
+        "checkout"
+      ]
+    },
+    {
+      "id": "resale",
+      "name": "Face-value resale",
+      "description": "Runs the official resale market. A returned ticket is reissued to another verified fan at no more than face value, and the original ticket is cancelled.",
+      "tags": [
+        "tickets",
+        "resale",
+        "face-value"
+      ]
+    },
+    {
+      "id": "gate-pass",
+      "name": "Gate pass",
+      "description": "Issues a short-lived gate pass for a ticket held by the presenting fan agent, checked at the turnstile against the agent key.",
+      "tags": [
+        "tickets",
+        "entry",
+        "gate"
+      ]
+    }
+  ],
+  "services": [
+    {
+      "name": "A2A",
+      "endpoint": "https://stubborn-rayyer.vercel.app/agents/boxoffice-agent.json",
+      "version": "1.0"
+    },
+    {
+      "name": "x402",
+      "endpoint": "https://stubborn-rayyer.vercel.app/api/x402/tickets",
+      "version": "1"
+    },
+    {
+      "name": "DID",
+      "endpoint": "did:ccd:testnet:pkc:bfb55b7e9faf34c718fe0fdac9fb55c68900d50d93d73b49d856e043ef071d80"
+    },
+    {
+      "name": "agentWallet",
+      "endpoint": "ccd:4221332d34e1694168c2a0c0b3fd0f27:39Vq9qbJVxa8voBmKajBtyVzvhP2GXV5wN1JQJgTkhmD4Z75Mg"
+    }
+  ],
+  "x402Support": true,
+  "active": true,
+  "registrations": [
+    {
+      "agentId": 1950,
+      "agentRegistry": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0"
+    }
+  ],
+  "documentationUrl": "https://stubborn-rayyer.vercel.app"
+}

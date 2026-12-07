@@ -1,0 +1,79 @@
+{
+  "$id": "https://stubborn-rayyer.vercel.app/schemas/verified-fan.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "StubbornVerifiedFan",
+  "description": "A fan verified once with a Concordium identity proof. Held by the fan’s agent and revocable by the box office.",
+  "type": "object",
+  "properties": {
+    "credentialSubject": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "title": "Credential subject id",
+          "type": "string",
+          "description": "Credential subject identifier"
+        },
+        "attributes": {
+          "title": "Attributes",
+          "description": "Credential attributes",
+          "type": "object",
+          "properties": {
+            "fanId": {
+              "title": "Fan id",
+              "type": "string",
+              "description": "Random 16-character id for this fan at the box office"
+            },
+            "adult": {
+              "title": "Adult",
+              "type": "integer",
+              "description": "1 if the fan proved they are 18 or older, otherwise 0"
+            },
+            "homeFan": {
+              "title": "Home fan",
+              "type": "integer",
+              "description": "1 if the fan proved residence in the home country, otherwise 0"
+            },
+            "agentId": {
+              "title": "Agent id",
+              "type": "integer",
+              "description": "CIS-8004 token id of the agent acting for the fan"
+            },
+            "memberSince": {
+              "title": "Member since",
+              "type": "object",
+              "description": "When the fan first verified",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "date-time"
+                },
+                "timestamp": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "type",
+                "timestamp"
+              ]
+            }
+          },
+          "required": [
+            "fanId",
+            "adult",
+            "homeFan",
+            "agentId",
+            "memberSince"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "attributes"
+      ]
+    }
+  },
+  "required": [
+    "credentialSubject"
+  ]
+}

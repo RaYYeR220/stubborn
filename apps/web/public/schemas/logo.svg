@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Stubborn">
+  <rect width="256" height="256" rx="56" fill="#0B3D2E"/>
+  <path d="M64 96h128v20a16 16 0 0 0 0 24v20H64v-20a16 16 0 0 0 0-24z" fill="none" stroke="#F4F1E8" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M152 100v56" stroke="#F4F1E8" stroke-width="8" stroke-dasharray="8 8"/>
+</svg>

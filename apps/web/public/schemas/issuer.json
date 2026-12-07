@@ -1,0 +1,8 @@
+{
+  "name": "Stubborn Box Office",
+  "description": "Agentic box office for Nordlys Arena. Issues Verified Fan and Ticket credentials on Concordium.",
+  "url": "https://stubborn-rayyer.vercel.app",
+  "icon": {
+    "url": "https://stubborn-rayyer.vercel.app/schemas/logo.svg"
+  }
+}

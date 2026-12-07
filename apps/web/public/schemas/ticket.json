@@ -1,0 +1,83 @@
+{
+  "$id": "https://stubborn-rayyer.vercel.app/schemas/ticket.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "StubbornTicket",
+  "description": "A match ticket for one seat. Held by the fan’s agent, presented at the gate as a fresh zero-knowledge proof.",
+  "type": "object",
+  "properties": {
+    "credentialSubject": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "title": "Credential subject id",
+          "type": "string",
+          "description": "Credential subject identifier"
+        },
+        "attributes": {
+          "title": "Attributes",
+          "description": "Credential attributes",
+          "type": "object",
+          "properties": {
+            "eventId": {
+              "title": "Event",
+              "type": "string",
+              "description": "Event id, e.g. DEN-SWE-0412"
+            },
+            "section": {
+              "title": "Section",
+              "type": "string",
+              "description": "Section id"
+            },
+            "row": {
+              "title": "Row",
+              "type": "string",
+              "description": "Row number"
+            },
+            "seat": {
+              "title": "Seat",
+              "type": "string",
+              "description": "Seat number"
+            },
+            "zone": {
+              "title": "Zone",
+              "type": "string",
+              "description": "home, away, side, family or lounge18"
+            },
+            "faceValue": {
+              "title": "Face value",
+              "type": "integer",
+              "description": "Face value in minor units of the currency"
+            },
+            "currency": {
+              "title": "Currency",
+              "type": "string",
+              "description": "Settlement asset, e.g. CCD"
+            },
+            "tier": {
+              "title": "Tier",
+              "type": "string",
+              "description": "standard, centre or lounge"
+            }
+          },
+          "required": [
+            "eventId",
+            "section",
+            "row",
+            "seat",
+            "zone",
+            "faceValue",
+            "currency",
+            "tier"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "attributes"
+      ]
+    }
+  },
+  "required": [
+    "credentialSubject"
+  ]
+}

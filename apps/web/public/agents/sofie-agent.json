@@ -1,0 +1,119 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "Sofie's ticket agent",
+  "description": "Ticket agent acting for Sofie. Buys match tickets from verified box offices over x402, lists unused tickets for face-value resale and presents the gate pass. Owned by Sofie's own Concordium account; pays from a dedicated wallet opened under the same identity.",
+  "version": "1.0.0",
+  "provider": {
+    "organization": "Stubborn",
+    "url": "https://stubborn-rayyer.vercel.app"
+  },
+  "supportedInterfaces": [
+    {
+      "url": "https://stubborn-rayyer.vercel.app/api/a2a/sofie-agent",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "extensions": [
+      {
+        "uri": "https://docs.concordium.com/a2a-extensions/concordium-badge/v1",
+        "description": "Verified by Concordium badge — on-chain agent identity in a CIS-8004 registry",
+        "required": false,
+        "params": {
+          "tokenAddress": "ccd:4221332d34e1694168c2a0c0b3fd0f27/cis-2:JyP9WtTVphfa9KsxmkufD",
+          "owner": {
+            "account": "ccd:4221332d34e1694168c2a0c0b3fd0f27:4YGj5mL9ii6Q6cm9yBub2ReyRQPS9QYJ5tATGxRMSo4R3A1uGD"
+          },
+          "agentWallet": "ccd:4221332d34e1694168c2a0c0b3fd0f27:4BcPDersYvagSraJRPfJR6LzZ1pgUCsRaJotQUu6theo8axJUz",
+          "contracts": {
+            "cis8004": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0",
+            "cis8": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12801.0"
+          },
+          "externalReference": {
+            "kind": "Cis8",
+            "namespace": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+            "identifier": "3QP3t5qwJNeuwGYXikCaE7eK3Zo9qtS5U3sjxM2XtTpx",
+            "contractAddress": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12801.0"
+          },
+          "services": {
+            "a2a": "https://stubborn-rayyer.vercel.app/api/a2a/sofie-agent"
+          },
+          "verify": "Resolve tokenAddress via CIS-8004 agent_of; confirm owner + status is Active + card SHA-256 equals metadata_hash.",
+          "verification": {
+            "service": "Concordium Agent Registry",
+            "verifyUrl": "https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9WtTVphfa9KsxmkufD",
+            "mcp": "https://agent-registry-mcp.concordium.com/mcp",
+            "docs": "https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/concordium-badge.html"
+          }
+        }
+      }
+    ]
+  },
+  "defaultInputModes": [
+    "application/json",
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+  ],
+  "skills": [
+    {
+      "id": "buy-tickets",
+      "name": "Buy tickets",
+      "description": "Finds a match, verifies the box office's badge on chain and pays over x402 from the agent's own wallet, within limits set by the fan.",
+      "tags": [
+        "tickets",
+        "x402",
+        "ccd",
+        "buyer"
+      ]
+    },
+    {
+      "id": "list-resale",
+      "name": "List for resale",
+      "description": "Hands a ticket the fan cannot use back to the official resale market at face value.",
+      "tags": [
+        "tickets",
+        "resale"
+      ]
+    },
+    {
+      "id": "gate-pass",
+      "name": "Present gate pass",
+      "description": "Requests the fan's gate pass on match day and presents it, signed with the agent key.",
+      "tags": [
+        "tickets",
+        "entry",
+        "gate"
+      ]
+    }
+  ],
+  "services": [
+    {
+      "name": "A2A",
+      "endpoint": "https://stubborn-rayyer.vercel.app/agents/sofie-agent.json",
+      "version": "1.0"
+    },
+    {
+      "name": "DID",
+      "endpoint": "did:ccd:testnet:pkc:23b4aa027fee46aa8a5f21adbb1bac7125675a8a8ae4505266e1d63658a2b07d"
+    },
+    {
+      "name": "agentWallet",
+      "endpoint": "ccd:4221332d34e1694168c2a0c0b3fd0f27:4BcPDersYvagSraJRPfJR6LzZ1pgUCsRaJotQUu6theo8axJUz"
+    }
+  ],
+  "x402Support": true,
+  "active": true,
+  "registrations": [
+    {
+      "agentId": 1951,
+      "agentRegistry": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0"
+    }
+  ],
+  "documentationUrl": "https://stubborn-rayyer.vercel.app"
+}
