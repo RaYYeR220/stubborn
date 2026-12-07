@@ -37,3 +37,6 @@ mockups/
 design-ref/
 variants/
 .playwright-mcp/
+next-env.d.ts
+.next/
+*.tsbuildinfo

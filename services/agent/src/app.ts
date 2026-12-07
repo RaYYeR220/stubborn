@@ -139,7 +139,8 @@ export function createAgentApp(opts: AgentAppOptions) {
     const { agent } = makeAgent(ctx, slug);
     const ticketKey = c.req.query('ticketKey') ?? agent.state.tickets.find((t) => t.status === 'active')?.key.public;
     if (!ticketKey) return c.json({ error: 'no_ticket' }, 404);
-    return c.json(await agent.gatePass(ticketKey, c.req.query('gateId') ?? 'G1'));
+    const ago = Math.min(Math.max(Number(c.req.query('ago') ?? 0), 0), 3600);
+    return c.json(await agent.gatePass(ticketKey, c.req.query('gateId') ?? 'G1', new Date(Date.now() - ago * 1000)));
   });
 
   // ---------------------------------------------------------------- attacks

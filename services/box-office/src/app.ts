@@ -6,11 +6,11 @@ import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { cors } from 'hono/cors';
 import { paywall, type X402Env, type PaidRequest } from '@stubborn/x402-ccd';
 import {
-  acceptedChallenges, capacity, checkRequestSignature, merkleProof, passWindow, PASS_WINDOW_SECONDS, sectionOf,
+  acceptedChallenges, capacity, checkRequestSignature, merkleProof, parseAnchor, passWindow, PASS_WINDOW_SECONDS, sectionOf,
   type EventInfo, type EventView, type Check,
 } from '@stubborn/core';
 import { STUBBORN_REGISTRIES } from '@stubborn/chain/credentials';
-import { explorer, TESTNET } from '@stubborn/chain';
+import { explorer, readRegisteredData, TESTNET } from '@stubborn/chain';
 import { Office, RefusedError, type QuoteRecord } from './office.ts';
 import { RegistryAgents } from './agents.ts';
 
@@ -86,6 +86,13 @@ export function createApp(office: Office, opts: AppOptions) {
       anchor = a && { ...a, proof: merkleProof(hashes, hashes.indexOf(r.hash)), explorer: a.tx ? explorer.tx(a.tx) : null };
     }
     return c.json({ receipt: r, anchor, receiptKey: office.cfg.receiptKey.public });
+  });
+  /** The anchor as the chain recorded it (read from the RegisterData transaction itself, not from our database). */
+  app.get('/api/anchors/:id/chain', async (c) => {
+    const a = office.cfg.db.anchor(Number(c.req.param('id')));
+    if (!a?.tx) return c.json({ error: 'not_anchored' }, 404);
+    const onChain = await readRegisteredData(a.tx);
+    return c.json({ tx: a.tx, explorer: explorer.tx(a.tx), onChain, parsed: onChain ? parseAnchor(onChain.data) : null });
   });
   app.get('/api/anchors', (c) => c.json({ anchors: office.cfg.db.anchors().map((a) => ({ ...a, explorer: a.tx ? explorer.tx(a.tx) : null })) }));
 
