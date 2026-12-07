@@ -202,7 +202,19 @@ export class Office {
     const fanId = typeof c.revealed.fanId === 'string' ? c.revealed.fanId : null;
     const agentId = toBig(c.revealed.agentId);
     if (!fanId || agentId === null) return { ...none, reason: 'the presentation must reveal the fan id and the agent id' };
+    const proof = {
+      credentialId: c.id,
+      registry: c.registry ? registryKey(c.registry) : '',
+      status: c.status,
+      proven: (c.statement as unknown as Atomic[]).map((st) => ({
+        type: st.type,
+        attribute: st.attributeTag,
+        detail: st.type === 'AttributeInRange' ? `${String(toBig(st.lower))} ≤ ${st.attributeTag} < ${String(toBig(st.upper))}` : st.type === 'AttributeInSet' ? `${st.attributeTag} ∈ {${(st.set ?? []).map((x) => String(toBig(x) ?? x)).join(', ')}}` : undefined,
+      })),
+      revealed: Object.fromEntries(Object.entries(c.revealed).map(([k, v]) => [k, String(toBig(v) ?? v)])),
+    };
     return {
+      proof,
       valid: true,
       status: c.status === 'Active' ? 'active' : c.status === 'Revoked' ? 'revoked' : c.status === 'Expired' ? 'expired' : 'not-yet-active',
       fanId, agentId,
@@ -213,7 +225,7 @@ export class Office {
   }
 
   /** Runs every check for a paid request before any money moves. */
-  async decideCheckout(q: QuoteRecord, ctx: { requestKey: string; payer: string; presentation: unknown; challenge: string }): Promise<{ decision: Decision; fan: FanClaims; registry: RegistryFacts; baseline: Decision }> {
+  async decideCheckout(q: QuoteRecord, ctx: { requestKey: string; payer: string; presentation: unknown; challenge: string }): Promise<{ decision: Decision; fan: FanClaims; registry: RegistryFacts; baseline: Decision; proof: ReceiptBody['proof'] }> {
     const event = this.event(q.eventId);
     const section = sectionOf(event, q.section);
     const [agent, fan] = await Promise.all([
@@ -228,19 +240,35 @@ export class Office {
     }, this.cfg.policy);
     // Registry checks the box office ran beyond the four in `decide` (module, standards, card fetch…) are kept in the record.
     const extra = agent.checks.filter((c) => !decision.checks.some((d) => d.code === c.code));
-    return { decision: { ...decision, checks: [...decision.checks, ...extra] }, fan, registry: agent, baseline: badgeOnly(agent) };
+    return { decision: { ...decision, checks: [...decision.checks, ...extra] }, fan, registry: agent, baseline: badgeOnly(agent), proof: this.proofRecord(q, fan, ctx.challenge) };
   }
 
-  refuse(q: QuoteRecord, decision: Decision, ctx: { requestKey: string; owner: string | null }): string {
+  refuse(q: QuoteRecord, decision: Decision, ctx: { requestKey: string; owner: string | null; proof?: ReceiptBody['proof'] }): string {
     this.cfg.db.releaseSeats(q.eventId, q.section, q.seats);
     return this.receipt({
       kind: 'refusal', eventId: q.eventId, seat: q.seats[0] ? { section: q.section, ...q.seats[0] } : undefined,
-      agent: { tokenId: q.agentId, owner: ctx.owner, key: ctx.requestKey }, checks: decision.checks,
+      agent: { tokenId: q.agentId, owner: ctx.owner, key: ctx.requestKey }, checks: decision.checks, proof: ctx.proof,
     });
   }
 
+  /** The proof part of a receipt: asked vs proven vs revealed, plus everything the credential holds that stayed hidden. */
+  proofRecord(q: QuoteRecord, fan: FanClaims, challenge: string): ReceiptBody['proof'] {
+    const need = this.requiredFanStatements(q);
+    const attributes = ['fanId', 'adult', 'homeFan', 'agentId', 'memberSince'];
+    const revealed = fan.proof?.revealed ?? {};
+    const touched = new Set([...Object.keys(revealed), ...(fan.proof?.proven ?? []).map((p) => p.attribute)]);
+    return {
+      challenge,
+      asked: { reveal: [...need.reveal], adult: need.adult, homeFan: need.homeFan },
+      credential: fan.proof ? { id: fan.proof.credentialId, registry: fan.proof.registry, status: fan.proof.status } : undefined,
+      proven: (fan.proof?.proven ?? []).filter((p) => p.type !== 'RevealAttribute'),
+      revealed,
+      notRevealed: attributes.filter((a) => !touched.has(a)),
+    };
+  }
+
   /** After the payment settled: issue one ticket credential per seat and record the sale (or the resale hand-over). */
-  async fulfil(q: QuoteRecord, ctx: { requestKey: string; owner: string | null; fanId: string; payment: { tx: string; payer: string; payTo: string; amount: string; asset: string }; checks: Check[] }) {
+  async fulfil(q: QuoteRecord, ctx: { requestKey: string; owner: string | null; fanId: string; payment: { tx: string; payer: string; payTo: string; amount: string; asset: string }; checks: Check[]; proof?: ReceiptBody['proof'] }) {
     const event = this.event(q.eventId);
     const section = sectionOf(event, q.section);
     this.cfg.db.takeChallenge(q.id, 'quote');
@@ -284,6 +312,7 @@ export class Office {
       payment: ctx.payment,
       credential: { registry: registryKey(STUBBORN_REGISTRIES.ticket), holder: issued.map((c) => c.holderId).join(','), tx: issued.map((c) => c.txHash).join(',') },
       checks: [...ctx.checks, ...(revokeTx ? [{ code: 'resale.holds' as const, ok: true, detail: `seller's ticket revoked in ${revokeTx}` }] : [])],
+      proof: ctx.proof,
     });
     return {
       orderId,

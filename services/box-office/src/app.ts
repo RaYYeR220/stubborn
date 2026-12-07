@@ -124,7 +124,7 @@ export function createApp(office: Office, opts: AppOptions) {
     await next();
   };
 
-  const lastDecision = new Map<string, { checks: Check[]; owner: string | null; fanId: string }>();
+  const lastDecision = new Map<string, { checks: Check[]; owner: string | null; fanId: string; proof?: ReturnType<Office['proofRecord']> }>();
 
   app.post(
     '/api/quotes/:id/checkout',
@@ -154,12 +154,12 @@ export function createApp(office: Office, opts: AppOptions) {
           const qid = new URL(ctx.resource).pathname.split('/')[3];
           const q = office.peekQuote(qid);
           if (!q) return { ok: false, reason: JSON.stringify({ refusal: { code: 'sale.open', ok: false, detail: 'quote expired' } }) };
-          const { decision, fan, registry, baseline } = await office.decideCheckout(q, { requestKey: q.requestKey, payer: ctx.payer, presentation, challenge });
+          const { decision, fan, registry, baseline, proof } = await office.decideCheckout(q, { requestKey: q.requestKey, payer: ctx.payer, presentation, challenge });
           if (!decision.ok) {
-            const receipt = office.refuse(q, decision, { requestKey: q.requestKey, owner: registry.ownerAccount });
+            const receipt = office.refuse(q, decision, { requestKey: q.requestKey, owner: registry.ownerAccount, proof });
             return { ok: false, reason: JSON.stringify({ refusal: decision.refusal, checks: decision.checks, baseline: { ok: baseline.ok }, receipt }) };
           }
-          lastDecision.set(q.id, { checks: decision.checks, owner: registry.ownerAccount, fanId: fan.fanId! });
+          lastDecision.set(q.id, { checks: decision.checks, owner: registry.ownerAccount, fanId: fan.fanId!, proof });
           return { ok: true, claims: { fanId: fan.fanId, checks: decision.checks, baseline: { ok: baseline.ok } } };
         },
       },
@@ -172,7 +172,7 @@ export function createApp(office: Office, opts: AppOptions) {
       const payment = { tx: paid.transaction, payer: paid.payer, payTo: paid.payTo, amount: paid.amount, asset: paid.asset };
       let out;
       try {
-        out = await office.fulfil(q, { requestKey: q.requestKey, owner: d?.owner ?? null, fanId: d?.fanId ?? '', payment, checks: d?.checks ?? [] });
+        out = await office.fulfil(q, { requestKey: q.requestKey, owner: d?.owner ?? null, fanId: d?.fanId ?? '', payment, checks: d?.checks ?? [], proof: d?.proof });
       } catch (e) {
         console.error(JSON.stringify({ level: 'error', msg: 'delivery failed after settlement; refunding', quote: q.id, error: (e as Error).message }));
         const r = await office.refund(q, { requestKey: q.requestKey, owner: d?.owner ?? null, payment, error: (e as Error).message });

@@ -57,6 +57,8 @@ export interface FanClaims {
   /** Web3 ID holder key of the credential (hex). */
   holderKey: string | null;
   reason?: string;
+  /** The proven statements and revealed attributes, for the record (no personal data: the credential holds none). */
+  proof?: { credentialId: string; registry: string; status: string; proven: { type: string; attribute: string; detail?: string }[]; revealed: Record<string, string> };
 }
 
 export interface Policy {

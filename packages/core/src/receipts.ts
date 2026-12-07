@@ -19,6 +19,15 @@ export interface ReceiptBody {
   payment?: { tx: string; payer: string; payTo: string; amount: string; asset: string };
   credential?: { registry: string; holder: string; tx?: string };
   checks: { code: string; ok: boolean; detail: string }[];
+  /** What the box office asked the agent to prove, what the presentation proved, and what it revealed. */
+  proof?: {
+    challenge: string;
+    asked: { reveal: string[]; adult: boolean; homeFan: boolean };
+    credential?: { id: string; registry: string; status: string };
+    proven: { type: string; attribute: string; detail?: string }[];
+    revealed: Record<string, string>;
+    notRevealed: string[];
+  };
   at: string;
 }
 
