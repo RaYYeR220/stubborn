@@ -1,0 +1,205 @@
+{
+  "at": "2026-12-07T11:48:06.734Z",
+  "source": "https://34-88-95-218.sslip.io/api/scoreboard",
+  "attacks": [
+    {
+      "id": "unregistered-bot",
+      "title": "Scalper bot with no agent behind it",
+      "claimedAgent": "#999999",
+      "refused": true,
+      "by": "box office",
+      "code": "agent.registered",
+      "detail": "not in the Agent Registry",
+      "receipt": "648ec298be9b3c2967c55636702f5d6bf02a22d76646a963d07bdb2eafc4888a",
+      "baseline": {
+        "lets_through": false,
+        "why": "badge check fails: {\"severity\":\"error\",\"field\":\"on_chain\",\"message\":\"no CIS-8004 record found for this token\"}"
+      },
+      "ms": 2094,
+      "at": "2026-12-07T11:40:38.957Z"
+    },
+    {
+      "id": "impersonation",
+      "title": "Bot claiming a real fan’s agent",
+      "claimedAgent": "#1953",
+      "refused": true,
+      "by": "box office",
+      "code": "agent.keyBinding",
+      "detail": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1 ed25519 ded54c8af4a745c4…; Active, solana-ed25519, owner matches · bound ded54c8af4a745c4edf980a1507411ab39628bfbcc42a3d5605a507a33301787 != expected b5fc1e77b393502296f15363475642cef2356e8443a32c099526ff5a4a5146c5",
+      "receipt": "715c65e4b6c1a26be3e763e1aa946164cb9293374d7a75382283a5c4d19eb1b1",
+      "baseline": {
+        "lets_through": true,
+        "why": "badge #1953 is valid"
+      },
+      "ms": 1776,
+      "at": "2026-12-07T11:40:40.733Z"
+    },
+    {
+      "id": "borrowed-credential",
+      "title": "Borrowed Verified Fan credential",
+      "claimedAgent": "#1951",
+      "refused": true,
+      "by": "box office",
+      "code": "fan.boundToAgent",
+      "detail": "credential was issued to another agent",
+      "receipt": "0efc64ac48784819e6829c7268fb2a6f7b0bc4a6d5f4f3290f5c971acd62497d",
+      "baseline": {
+        "lets_through": true,
+        "why": "badge #1951 is valid"
+      },
+      "ms": 1848,
+      "at": "2026-12-07T11:40:42.582Z"
+    },
+    {
+      "id": "replayed-proof",
+      "title": "Replayed proof",
+      "claimedAgent": "#1953",
+      "refused": true,
+      "by": "box office",
+      "code": "fan.credential",
+      "detail": "wrong-challenge: presentation does not answer the expected challenge",
+      "receipt": "6736615f243eec62bda5eb57bfe2453111e8b03cc8435f4c7b0b5afddd8df040",
+      "baseline": {
+        "lets_through": true,
+        "why": "badge #1953 is valid"
+      },
+      "ms": 950,
+      "at": "2026-12-07T11:40:43.532Z"
+    },
+    {
+      "id": "wrong-wallet",
+      "title": "Paying from someone else’s wallet",
+      "claimedAgent": "#1953",
+      "refused": true,
+      "by": "box office",
+      "code": "agent.wallet",
+      "detail": "payer is not the agent’s registered wallet",
+      "receipt": "910afc7fea6d3b0eca3366b2e455e67a6c150d6e673773ff4f74d8e42afc3b52",
+      "baseline": {
+        "lets_through": true,
+        "why": "badge #1953 is valid"
+      },
+      "ms": 1363,
+      "at": "2026-12-07T11:40:44.895Z"
+    },
+    {
+      "id": "residency",
+      "title": "Non-resident in the home end",
+      "claimedAgent": "#1951",
+      "refused": true,
+      "by": "box office",
+      "code": "zone.home",
+      "detail": "home end is reserved for home-country residents",
+      "receipt": "574dd312b0cf200ab4fbe2853679a62c97c6beec582e19eabcf55188389f67d3",
+      "baseline": {
+        "lets_through": true,
+        "why": "badge #1951 is valid"
+      },
+      "ms": 1346,
+      "at": "2026-12-07T11:40:46.242Z"
+    },
+    {
+      "id": "under-18",
+      "title": "Under 18 in the bar lounge",
+      "claimedAgent": "#1952",
+      "refused": true,
+      "by": "box office",
+      "code": "zone.adult",
+      "detail": "the lounge serves alcohol: 18+ only",
+      "receipt": "84ffa1f505345b372fc6a84b684a3b23cfba0058aaa51b8ad9269f15c7af56a4",
+      "baseline": {
+        "lets_through": true,
+        "why": "badge #1952 is valid"
+      },
+      "ms": 1568,
+      "at": "2026-12-07T11:40:47.810Z"
+    },
+    {
+      "id": "over-cap",
+      "title": "Buying past the per-fan cap",
+      "claimedAgent": "#1953",
+      "refused": true,
+      "by": "box office",
+      "code": "cap.perFan",
+      "detail": "5 of 4 per fan",
+      "receipt": "ad0d97b7aad68e7d25751ce1c1f44aa7dd589427794b86c4c449d7adaa6785dd",
+      "baseline": {
+        "lets_through": true,
+        "why": "badge #1953 is valid"
+      },
+      "ms": 1334,
+      "at": "2026-12-07T11:40:49.144Z"
+    },
+    {
+      "id": "above-face",
+      "title": "Reselling above face value",
+      "claimedAgent": "#1953",
+      "refused": true,
+      "by": "box office",
+      "code": "resale.price",
+      "detail": "asking 245000000 above face value 24500000",
+      "receipt": "198cf8308f1b6ef58ade028c2d3fc0793b6355d1fd393d58de938b4f18879fc1",
+      "baseline": {
+        "lets_through": true,
+        "why": "badge #1953 is valid"
+      },
+      "ms": 1120,
+      "at": "2026-12-07T11:40:50.264Z"
+    },
+    {
+      "id": "screenshot-pass",
+      "title": "Screenshot of a gate pass",
+      "claimedAgent": "#1953",
+      "refused": true,
+      "by": "gate",
+      "code": "stale-pass",
+      "detail": "presentation does not answer the expected challenge",
+      "receipt": "5269131c5c332b9a8685300b3fd1352b187c8f7be7fdc804d9f7b47805c63182",
+      "baseline": {
+        "lets_through": true,
+        "why": "a static barcode or screenshot scans fine"
+      },
+      "ms": 463,
+      "at": "2026-12-07T11:40:50.727Z"
+    },
+    {
+      "id": "resold-ticket",
+      "title": "Using a ticket after reselling it",
+      "claimedAgent": "#1953",
+      "refused": true,
+      "by": "gate",
+      "code": "revoked",
+      "detail": "credential 1e39efb5b2935ef67b5f515ba9dcb3b19aa76accf9a1f1b6c3752dcd77244b39 is Revoked",
+      "receipt": "997cafb86d2cb96ff6c07e38bcc34767d1fdbfb050ceb29e94e3121a66375eec",
+      "baseline": {
+        "lets_through": true,
+        "why": "a copied ticket file would still look valid"
+      },
+      "ms": 953,
+      "at": "2026-12-07T11:40:51.680Z"
+    },
+    {
+      "id": "fake-box-office",
+      "title": "Fake box office",
+      "claimedAgent": "#1951",
+      "refused": true,
+      "by": "fan agent",
+      "code": "owner.kind",
+      "detail": "owner business vs personal: personal, expected business",
+      "baseline": {
+        "lets_through": true,
+        "why": "badge #1951 is valid"
+      },
+      "ms": 202,
+      "at": "2026-12-07T11:40:51.882Z"
+    }
+  ],
+  "stubborn": {
+    "refused": 12,
+    "of": 12
+  },
+  "badgeOnly": {
+    "letThrough": 11,
+    "of": 12
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "@stubborn/scripts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "verify:onchain": "tsx verify-onchain.ts",
+    "snapshot": "tsx snapshot-results.ts",
+    "render": "tsx render-readme.ts"
+  },
+  "dependencies": {
+    "@concordium/web-sdk": "12.1.0",
+    "@stubborn/chain": "workspace:*",
+    "@stubborn/core": "workspace:*",
+    "@stubborn/registry": "workspace:*"
+  },
+  "devDependencies": { "@types/node": "^26.6.11", "tsx": "^4.23.15", "typescript": "^7.0.2" }
+}

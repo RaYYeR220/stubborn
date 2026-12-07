@@ -2,6 +2,7 @@ packages:
   - packages/*
   - services/*
   - apps/*
+  - scripts
 allowBuilds:
   esbuild: true
   protobufjs: true

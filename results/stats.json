@@ -1,0 +1,23 @@
+{
+  "at": "2026-12-07T11:48:06.734Z",
+  "source": "https://34-88-95-218.sslip.io/api/stats",
+  "sold": 7,
+  "active": 6,
+  "resales": 1,
+  "entries": 1,
+  "fans": 3,
+  "refusals": 36,
+  "refusalsByCheck": {
+    "zone.adult": 4,
+    "resale.price": 4,
+    "zone.home": 4,
+    "agent.registered": 3,
+    "agent.keyBinding": 3,
+    "fan.boundToAgent": 3,
+    "fan.credential": 9,
+    "agent.wallet": 3,
+    "cap.perFan": 3
+  },
+  "receipts": 46,
+  "anchors": 9
+}

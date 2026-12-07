@@ -1,0 +1,98 @@
+{
+  "at": "2026-12-07T11:48:06.734Z",
+  "network": "ccd:4221332d34e1694168c2a0c0b3fd0f27",
+  "agentRegistry": {
+    "cis8004": "<12802,0>",
+    "cis8": "<12801,0>"
+  },
+  "credentialRegistries": {
+    "verifiedFan": {
+      "index": "13276",
+      "subindex": "0"
+    },
+    "ticket": {
+      "index": "13277",
+      "subindex": "0"
+    }
+  },
+  "boxOffice": {
+    "agentId": "1950",
+    "badge": "JyP9WsN1tgAeKCeEYCToj",
+    "wallet": "39Vq9qbJVxa8voBmKajBtyVzvhP2GXV5wN1JQJgTkhmD4Z75Mg",
+    "issuerPublicKey": "a3700546a0f86be8dcf320299c9c5726a70c059cb700cc0f4fb232188b3d33d5",
+    "receiptKey": "bfb55b7e9faf34c718fe0fdac9fb55c68900d50d93d73b49d856e043ef071d80"
+  },
+  "fans": [
+    {
+      "agentId": "1953",
+      "badge": "JyP9WveTgkfRoaMVnQTf3",
+      "wallet": "33jXtfPa7PDr2rM4oSqeTsSpufVgkTqJyoo1KLCKcajex1bBfo",
+      "card": "https://stubborn-rayyer.vercel.app/agents/mikkel-agent.json",
+      "verifiedFan": "64b5e4f760309a698b4771ececad367034c6e99768084e87fdbfa3754358b466",
+      "tickets": 2
+    },
+    {
+      "agentId": "1951",
+      "badge": "JyP9WtTVphfa9KsxmkufD",
+      "wallet": "4BcPDersYvagSraJRPfJR6LzZ1pgUCsRaJotQUu6theo8axJUz",
+      "card": "https://stubborn-rayyer.vercel.app/agents/sofie-agent.json",
+      "verifiedFan": "d1038633fed284b2322109ea7add512e56248ddba3e5602a0769b8f7b95ef309",
+      "tickets": 3
+    },
+    {
+      "agentId": "1952",
+      "badge": "JyP9WuYykjAVyT7jn8ZEe",
+      "wallet": "4FXdZZV7pVmQZ5KixAQGfwn7StfGSSeF5mRJE85JDdt9be3uUE",
+      "card": "https://stubborn-rayyer.vercel.app/agents/teen-agent.json",
+      "verifiedFan": "6470779729191cb38120ae68fbfdac433a44bad7ae35d2fde27cb4661829353e",
+      "tickets": 2
+    }
+  ],
+  "anchors": [
+    {
+      "batch": "36-46",
+      "root": "ece8b900794c03c57d226beb41f2565152949232406172c62d8618e46da41f43",
+      "tx": "556ffd3192db36df70f0aaece1f562f8c55ef863e3bef35bc6aad7a0fcbb9af2"
+    },
+    {
+      "batch": "24-35",
+      "root": "e686e2af50a01496b87d5bf589b774ffaba9aac366c8d92d90b0bc98fbe1c4cf",
+      "tx": "9bbdcd443e9fc34865a1622adb3ff19b51173605693a4c95c9f4417a9caae236"
+    },
+    {
+      "batch": "13-23",
+      "root": "03d7dbfb2ed171fa608fb806c1c42a63157620c6d75c0a56e72e1b7eb6d11d19",
+      "tx": "4d16d0155d826fe8b1e161db23ee3447550b20d27d75ab518f4eccd88b52c180"
+    },
+    {
+      "batch": "12-12",
+      "root": "d12262dd432cfecbb13686a0c067d133549d1f34e825e00f9e7b6d29326d44c0",
+      "tx": "641353c5c06f1ad291e4169d86ed17b1c21f240eae56ca944f495a7c0c97005e"
+    },
+    {
+      "batch": "10-11",
+      "root": "bdc6c9d2324259f91e03cf15a527a31ae19ae8858ead6d6dacca85530b95897a",
+      "tx": "a183a5d18faa82898d1b2e4e317cdf588207e7682735ad294cf457dc1916df67"
+    },
+    {
+      "batch": "6-9",
+      "root": "b0be9cc7803704e2e73703adc0604e99d53a8850b183fd6ac6b714eb8885ed07",
+      "tx": "955a3b904756469a84aa708c855af884a092e3153ccdaf36a5f3101b5526ece8"
+    },
+    {
+      "batch": "4-5",
+      "root": "a8030a239953ce59eb0696c26255b6060a941fb57b964a2256a5889b126ea878",
+      "tx": "cb28900d46c8e50ccee030fd0e50412ecb0f25f75a79cf92dbba42a8c68ded6a"
+    },
+    {
+      "batch": "3-3",
+      "root": "1037eacd08404d0df7b6a831a90bf7b448af6da2001072a547c75c7d05796ba1",
+      "tx": "6a09fa509945ff0585a896ba17e4efc93a94b6d22be700078484b541bfebb951"
+    },
+    {
+      "batch": "1-2",
+      "root": "3eb59b326a8c5aa400ea448c5c40d3d3a6aedc49b2852b406744a7b1e795ca5b",
+      "tx": "b4dd869954096858d6ba8ee679cf1eeb93b734e1e95295e5b6ac9773f33eaa36"
+    }
+  ]
+}

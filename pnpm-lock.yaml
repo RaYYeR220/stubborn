@@ -363,6 +363,31 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  scripts:
+    dependencies:
+      '@concordium/web-sdk':
+        specifier: 12.1.0
+        version: 12.1.0(@protobuf-ts/runtime-rpc@2.11.1)(cbor2@1.12.0)
+      '@stubborn/chain':
+        specifier: workspace:*
+        version: link:../packages/chain
+      '@stubborn/core':
+        specifier: workspace:*
+        version: link:../packages/core
+      '@stubborn/registry':
+        specifier: workspace:*
+        version: link:../packages/registry
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
   services/agent:
     dependencies:
       '@concordium/web-sdk':
