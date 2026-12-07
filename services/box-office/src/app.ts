@@ -1,0 +1,236 @@
+/**
+ * The box office over HTTP. Read endpoints are public; anything an agent asks for is signed with its agent key,
+ * and the checkout is an x402 paywall that will not settle until the buying agent has passed every check.
+ */
+import { Hono, type Context, type MiddlewareHandler } from 'hono';
+import { cors } from 'hono/cors';
+import { paywall, type X402Env, type PaidRequest } from '@stubborn/x402-ccd';
+import {
+  acceptedChallenges, capacity, checkRequestSignature, merkleProof, passWindow, PASS_WINDOW_SECONDS, sectionOf,
+  type EventInfo, type EventView, type Check,
+} from '@stubborn/core';
+import { STUBBORN_REGISTRIES } from '@stubborn/chain/credentials';
+import { explorer, TESTNET } from '@stubborn/chain';
+import { Office, RefusedError, type QuoteRecord } from './office.ts';
+import { RegistryAgents } from './agents.ts';
+
+type Agent = { agentId: string; key: string };
+type Env = X402Env & { Variables: { agent: Agent; quote: QuoteRecord } };
+
+export interface AppOptions {
+  facilitatorUrl: string;
+  publicUrl: string;
+  boxOfficeBadge: string;
+}
+
+const json = (v: unknown) => JSON.parse(JSON.stringify(v, (_k, x) => (typeof x === 'bigint' ? x.toString() : x)));
+
+export function createApp(office: Office, opts: AppOptions) {
+  const app = new Hono<Env>();
+  app.use('*', cors({ origin: '*', exposeHeaders: ['PAYMENT-REQUIRED', 'PAYMENT-RESPONSE'] }));
+  app.onError((err, c) => {
+    if (err instanceof RefusedError) {
+      return c.json({ error: 'refused', refusal: err.decision.refusal, checks: err.decision.checks, receipt: err.receipt }, 403);
+    }
+    console.error(JSON.stringify({ level: 'error', path: c.req.path, message: err.message }));
+    return c.json({ error: 'bad_request', message: err.message }, 400);
+  });
+
+  /** Requires a valid agent signature over method, path and body. */
+  const signed: MiddlewareHandler<Env> = async (c, next) => {
+    const body = c.req.method === 'GET' ? '' : await c.req.text();
+    const check = checkRequestSignature({ method: c.req.method, path: c.req.path, body, headers: (n) => c.req.header(n) });
+    if (!check.ok) return c.json({ error: 'unsigned', message: check.reason }, 401);
+    c.set('agent', { agentId: check.agentId, key: check.key });
+    await next();
+  };
+
+  app.get('/health', (c) => c.json({ ok: true, network: TESTNET.caip2 }));
+
+  // ---------------------------------------------------------------- public reads
+  app.get('/api/box-office', (c) =>
+    c.json(json({
+      agentId: office.cfg.boxOffice.agentId,
+      badge: opts.boxOfficeBadge,
+      wallet: office.cfg.boxOffice.wallet,
+      registries: STUBBORN_REGISTRIES,
+      issuerPublicKey: office.cfg.issuerKey.public,
+      receiptKey: office.cfg.receiptKey.public,
+      homeCountries: office.cfg.homeCountries,
+      network: TESTNET.caip2,
+      explorer: { registry: explorer.instance(12802), verifiedFan: explorer.instance(STUBBORN_REGISTRIES.verifiedFan.index), ticket: explorer.instance(STUBBORN_REGISTRIES.ticket.index) },
+    })),
+  );
+
+  app.get('/api/events', (c) => c.json({ events: office.cfg.events.map((e) => eventView(office, e)) }));
+  app.get('/api/events/:id', (c) => c.json(eventView(office, office.event(c.req.param('id')))));
+  app.get('/api/events/:id/seats', (c) => {
+    const e = office.event(c.req.param('id'));
+    const seats = office.cfg.db.seatMap(e.id).filter((s) => s.status !== 'free').map((s) => [s.section, s.row, s.seat, s.status]);
+    return c.json({ eventId: e.id, capacity: capacity(e), taken: seats });
+  });
+
+  app.get('/api/stats', (c) => c.json(office.cfg.db.stats()));
+
+  app.get('/api/receipts', (c) => {
+    const limit = Math.min(Number(c.req.query('limit') ?? 50), 200);
+    return c.json({ receipts: office.cfg.db.receipts({ after: Number(c.req.query('after') ?? 0), limit, kind: c.req.query('kind'), eventId: c.req.query('eventId') }) });
+  });
+  app.get('/api/receipts/:hash', (c) => {
+    const r = office.cfg.db.receiptByHash(c.req.param('hash'));
+    if (!r) return c.json({ error: 'not_found' }, 404);
+    let anchor = null;
+    if (r.anchor_id) {
+      const a = office.cfg.db.anchor(r.anchor_id);
+      const hashes = office.cfg.db.batchHashes(r.anchor_id);
+      anchor = a && { ...a, proof: merkleProof(hashes, hashes.indexOf(r.hash)), explorer: a.tx ? explorer.tx(a.tx) : null };
+    }
+    return c.json({ receipt: r, anchor, receiptKey: office.cfg.receiptKey.public });
+  });
+  app.get('/api/anchors', (c) => c.json({ anchors: office.cfg.db.anchors().map((a) => ({ ...a, explorer: a.tx ? explorer.tx(a.tx) : null })) }));
+
+  app.get('/api/resale/listings', (c) => c.json({ listings: office.cfg.db.openListings(c.req.query('eventId')) }));
+
+  /** Anyone can run the box office's registry checks on any agent. */
+  app.get('/api/agents/:tokenId/check', async (c) => {
+    const agents = office.cfg.agents as RegistryAgents;
+    const facts = await agents.facts(c.req.param('tokenId'), { requestKey: c.req.query('key') ?? '' });
+    return c.json(json(facts));
+  });
+
+  // ---------------------------------------------------------------- enrolment
+  app.post('/api/enroll/challenge', signed, (c) => {
+    const a = c.get('agent');
+    return c.json(office.enrollChallenge(a.agentId, a.key));
+  });
+  app.post('/api/enroll', signed, async (c) => {
+    const a = c.get('agent');
+    const body = await c.req.json<{ challengeId: string; fanHolderKey: string; presentation: unknown }>();
+    return c.json(json(await office.enroll({ agentId: a.agentId, requestKey: a.key, ...body })));
+  });
+
+  // ---------------------------------------------------------------- buying
+  app.post('/api/quotes', signed, async (c) => {
+    const a = c.get('agent');
+    const body = await c.req.json<{ eventId: string; section: string; quantity: number; ticketKeys: string[] }>();
+    return c.json(office.quote({ agentId: a.agentId, requestKey: a.key, ...body }));
+  });
+
+  const loadQuote: MiddlewareHandler<Env> = async (c, next) => {
+    const q = office.peekQuote(c.req.param('id') ?? '');
+    if (!q) return c.json({ error: 'quote_expired', message: 'quote unknown, used or expired: ask for a new one' }, 410);
+    if (q.agentId !== c.get('agent').agentId || q.requestKey !== c.get('agent').key) return c.json({ error: 'forbidden', message: 'this quote belongs to another agent' }, 403);
+    c.set('quote', q);
+    await next();
+  };
+
+  const lastDecision = new Map<string, { checks: Check[]; owner: string | null; fanId: string }>();
+
+  app.post(
+    '/api/quotes/:id/checkout',
+    signed,
+    loadQuote,
+    paywall({
+      facilitatorUrl: opts.facilitatorUrl,
+      network: TESTNET.caip2 as `${string}:${string}`,
+      payTo: (c: Context) => (c as Context<Env>).get('quote').payTo,
+      price: (c: Context) => {
+        const q = (c as Context<Env>).get('quote');
+        return { amount: q.amount, asset: office.event(q.eventId).asset.id };
+      },
+      description: 'Match tickets for a verified fan',
+      resourceUrl: (c) => `${opts.publicUrl}${c.req.path}`,
+      identity: {
+        verifyTimeoutMs: 45_000,
+        requirement: (c: Context) => {
+          const q = (c as Context<Env>).get('quote');
+          const need = office.requiredFanStatements(q);
+          return {
+            statements: { credential: 'StubbornVerifiedFan', reveal: need.reveal, adult: need.adult, homeFan: need.homeFan },
+            registries: [{ index: need.registry.index.toString(), subindex: need.registry.subindex.toString() }],
+          };
+        },
+        verify: async (presentation, challenge, ctx) => {
+          const qid = new URL(ctx.resource).pathname.split('/')[3];
+          const q = office.peekQuote(qid);
+          if (!q) return { ok: false, reason: JSON.stringify({ refusal: { code: 'sale.open', ok: false, detail: 'quote expired' } }) };
+          const { decision, fan, registry, baseline } = await office.decideCheckout(q, { requestKey: q.requestKey, payer: ctx.payer, presentation, challenge });
+          if (!decision.ok) {
+            const receipt = office.refuse(q, decision, { requestKey: q.requestKey, owner: registry.ownerAccount });
+            return { ok: false, reason: JSON.stringify({ refusal: decision.refusal, checks: decision.checks, baseline: { ok: baseline.ok }, receipt }) };
+          }
+          lastDecision.set(q.id, { checks: decision.checks, owner: registry.ownerAccount, fanId: fan.fanId! });
+          return { ok: true, claims: { fanId: fan.fanId, checks: decision.checks, baseline: { ok: baseline.ok } } };
+        },
+      },
+    }) as unknown as MiddlewareHandler<Env>,
+    async (c) => {
+      const q = c.get('quote');
+      const paid = c.get('x402') as PaidRequest;
+      const d = lastDecision.get(q.id);
+      lastDecision.delete(q.id);
+      const payment = { tx: paid.transaction, payer: paid.payer, payTo: paid.payTo, amount: paid.amount, asset: paid.asset };
+      let out;
+      try {
+        out = await office.fulfil(q, { requestKey: q.requestKey, owner: d?.owner ?? null, fanId: d?.fanId ?? '', payment, checks: d?.checks ?? [] });
+      } catch (e) {
+        console.error(JSON.stringify({ level: 'error', msg: 'delivery failed after settlement; refunding', quote: q.id, error: (e as Error).message }));
+        const r = await office.refund(q, { requestKey: q.requestKey, owner: d?.owner ?? null, payment, error: (e as Error).message });
+        return c.json({ error: 'refunded', message: 'the box office could not deliver after payment and returned the money', refundTx: r.refundTx, refundExplorer: r.refundTx ? explorer.tx(r.refundTx) : null, receipt: r.receipt, payment: { ...payment, explorer: explorer.tx(payment.tx) } }, 500);
+      }
+      return c.json(json({ ...out, payment: { tx: paid.transaction, payer: paid.payer, payTo: paid.payTo, amount: paid.amount, asset: paid.asset, explorer: explorer.tx(paid.transaction) }, checks: d?.checks ?? [] }));
+    },
+  );
+
+  // ---------------------------------------------------------------- resale
+  app.post('/api/resale/challenge', signed, async (c) => {
+    const a = c.get('agent');
+    const { holderKey } = await c.req.json<{ holderKey: string }>();
+    return c.json(office.listingChallenge(a.agentId, a.key, holderKey));
+  });
+  app.post('/api/resale/listings', signed, async (c) => {
+    const a = c.get('agent');
+    const body = await c.req.json<{ challengeId: string; price: string; presentation: unknown }>();
+    return c.json(json(await office.createListing({ agentId: a.agentId, requestKey: a.key, ...body })));
+  });
+  app.post('/api/resale/listings/:id/quote', signed, async (c) => {
+    const a = c.get('agent');
+    const { ticketKey } = await c.req.json<{ ticketKey: string }>();
+    return c.json(office.resaleQuote({ agentId: a.agentId, requestKey: a.key, listingId: c.req.param('id'), ticketKey }));
+  });
+
+  // ---------------------------------------------------------------- tickets an agent holds
+  app.get('/api/me/tickets', signed, (c) => c.json({ tickets: office.cfg.db.ticketsOfAgent(c.get('agent').agentId) }));
+
+  // ---------------------------------------------------------------- gate
+  app.get('/api/gate/:gateId/challenge', (c) => {
+    const eventId = c.req.query('eventId') ?? office.cfg.events[0].id;
+    const now = new Date();
+    const [challenge] = acceptedChallenges(eventId, c.req.param('gateId'), now);
+    const window = passWindow(now);
+    return c.json({ eventId, gateId: c.req.param('gateId'), challenge, window, windowSeconds: PASS_WINDOW_SECONDS, expiresAt: new Date((window + 1) * PASS_WINDOW_SECONDS * 1000).toISOString() });
+  });
+  app.post('/api/gate/:gateId/scan', async (c) => {
+    const { eventId, presentation } = await c.req.json<{ eventId: string; presentation: unknown }>();
+    return c.json(await office.scan({ gateId: c.req.param('gateId'), eventId, presentation }));
+  });
+
+  return app;
+}
+
+function eventView(office: Office, e: EventInfo): EventView {
+  const avail = new Map(office.cfg.db.availability(e.id).map((a) => [a.section, a]));
+  return {
+    id: e.id, title: e.title, home: e.home, away: e.away, venue: e.venue, startsAt: e.startsAt, presaleUntil: e.presaleUntil,
+    asset: e.asset, perFanCap: e.perFanCap,
+    sections: e.sections.map((s) => {
+      const a = avail.get(s.id);
+      return {
+        id: s.id, name: s.name, zone: s.zone, tier: s.tier, faceValue: s.faceValue.toString(), rows: s.rows, seatsPerRow: s.seatsPerRow, arc: s.arc,
+        free: Number(a?.free ?? s.rows * s.seatsPerRow), held: Number(a?.held ?? 0), sold: Number(a?.sold ?? 0),
+      };
+    }),
+  };
+}
+
+export { sectionOf };
