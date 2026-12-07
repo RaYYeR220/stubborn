@@ -105,6 +105,22 @@ export function createApp(office: Office, opts: AppOptions) {
     return c.json(json(facts));
   });
 
+  // ---------------------------------------------------------------- A2A
+  /** A2A (JSON-RPC, `message/send`): what is on sale, the rules, and how to buy. Buying itself goes through x402. */
+  app.post('/a2a', async (c) => {
+    const rpc = await c.req.json<{ jsonrpc: string; id: unknown; method: string }>().catch(() => null);
+    if (!rpc || rpc.jsonrpc !== '2.0') return c.json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'invalid request' } });
+    if (rpc.method !== 'message/send') return c.json({ jsonrpc: '2.0', id: rpc.id, error: { code: -32601, message: `method not found: ${rpc.method}` } });
+    const events = office.cfg.events.map((e) => eventView(office, e));
+    const lines = events.map((e) => `${e.title}, ${e.venue}, ${e.startsAt.slice(0, 16).replace('T', ' ')} UTC: ${e.sections.reduce((n, s) => n + s.free, 0)} seats left.`);
+    const text = [
+      ...lines,
+      'Home end: residents of Denmark only. Blue Line Lounge: 18+. Up to 4 tickets per fan, sold and resold at face value only.',
+      `To buy: POST ${opts.publicUrl}/api/quotes (signed with your CIS-8 agent key), then pay ${opts.publicUrl}/api/quotes/<id>/checkout over x402 with a Verified Fan proof in the concordium-credential-proof extension.`,
+    ].join('\n');
+    return c.json({ jsonrpc: '2.0', id: rpc.id, result: { kind: 'message', role: 'agent', messageId: crypto.randomUUID(), parts: [{ kind: 'text', text }, { kind: 'data', data: json({ events }) }] } });
+  });
+
   // ---------------------------------------------------------------- enrolment
   app.post('/api/enroll/challenge', signed, (c) => {
     const a = c.get('agent');

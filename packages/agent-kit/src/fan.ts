@@ -13,7 +13,7 @@ import { x402Fetch, X402ClientError, type CredentialProofInfo } from '@stubborn/
 import { presentCredential } from '@stubborn/chain/presentation';
 import { issuedCredentialFromJson, heldCredential } from '@stubborn/chain/issue';
 import { explorer, revokeAsHolder } from '@stubborn/chain';
-import { deepCheck } from '@stubborn/registry';
+import { deepCheck, mcpCall } from '@stubborn/registry';
 import type { AgentStore, HeldKey, HeldTicket } from './store.ts';
 
 export interface Mandate {
@@ -109,7 +109,15 @@ export class FanAgent {
     }
     const info = (await (await this.fetch(`${this.opts.boxOfficeUrl}/api/box-office`)).json()) as { agentId: string; wallet: string; badge: string };
     const report = await deepCheck(info.agentId, { expectPayTo: info.wallet, expectOwnerKind: 'business', requireSeparateWallet: true });
-    this.boxOfficeChecked = { at: Date.now(), ok: report.ok, wallet: info.wallet, agentId: info.agentId };
+    // Second opinion from Concordium's hosted Agent Registry MCP service.
+    let mcp: { badge_valid?: boolean; issues?: unknown[] } | null = null;
+    try {
+      mcp = await mcpCall<{ badge_valid?: boolean; issues?: unknown[] }>('check_badge', { id: info.badge ?? info.agentId });
+    } catch {
+      mcp = null;
+    }
+    if (mcp) this.step({ kind: 'check', ok: mcp.badge_valid !== false, title: 'Concordium’s Agent Registry MCP agrees', detail: `check_badge → ${mcp.badge_valid === false ? 'invalid' : 'valid'}` });
+    this.boxOfficeChecked = { at: Date.now(), ok: report.ok && mcp?.badge_valid !== false, wallet: info.wallet, agentId: info.agentId };
     this.step({
       kind: 'check', ok: report.ok, title: `Box office is agent #${info.agentId}, run by a verified business`,
       detail: report.checks.filter((c) => !c.ok).map((c) => `${c.check}: ${c.detail}`).join('; ') || `${report.checks.length} registry checks passed`,

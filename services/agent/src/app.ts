@@ -149,6 +149,39 @@ export function createAgentApp(opts: AgentAppOptions) {
     return c.json(await agent.gatePass(ticketKey, c.req.query('gateId') ?? 'G1', new Date(Date.now() - ago * 1000)));
   });
 
+  // ---------------------------------------------------------------- A2A
+  /**
+   * A2A (JSON-RPC, `message/send`): another agent talks to a fan's agent in plain words. The reply is the agent's
+   * own answer after it has acted, with the same checks and limits as every other path.
+   */
+  app.post('/api/a2a/:slug', async (c) => {
+    const slug = c.req.param('slug');
+    const rpc = await c.req.json<{ jsonrpc: string; id: unknown; method: string; params?: { message?: { parts?: { kind?: string; text?: string }[]; messageId?: string } } }>().catch(() => null);
+    const reply = (result: unknown) => c.json({ jsonrpc: '2.0', id: rpc?.id ?? null, result });
+    const fail = (code: number, message: string) => c.json({ jsonrpc: '2.0', id: rpc?.id ?? null, error: { code, message } });
+    if (!rpc || rpc.jsonrpc !== '2.0') return fail(-32600, 'invalid request');
+    if (rpc.method !== 'message/send') return fail(-32601, `method not found: ${rpc.method}`);
+    let info;
+    try {
+      info = personaInfo(slug);
+    } catch {
+      return fail(-32602, 'unknown agent');
+    }
+    const text = (rpc.params?.message?.parts ?? []).filter((p) => (p.kind ?? 'text') === 'text').map((p) => p.text ?? '').join('\n').trim();
+    if (!text || text.length > 500) return fail(-32602, 'send one text part of 1–500 characters');
+    if (limited(c)) return fail(-32000, 'rate limited');
+    const steps: Step[] = [];
+    try {
+      const out = await exclusive(slug, () => runChat({ agent: makeAgent(ctx, slug, (s) => steps.push(s)).agent, info, message: text, boxOfficeUrl: opts.boxOfficeUrl, onStep: (s) => steps.push(s) }));
+      return reply({
+        kind: 'message', role: 'agent', messageId: crypto.randomUUID(),
+        parts: [{ kind: 'text', text: out.reply }, { kind: 'data', data: json({ steps: steps.filter((s) => s.kind !== 'info').map((s) => ({ title: s.title, ok: s.ok, link: s.link })) }) }],
+      });
+    } catch (e) {
+      return fail(-32000, (e as Error).message);
+    }
+  });
+
   // ---------------------------------------------------------------- attacks
   app.get('/api/attacks', (c) => c.json({ attacks: ATTACKS.map((a) => ({ id: a.id, title: a.title, story: a.story, last: scoreboard.get(a.id) ?? null })) }));
 
