@@ -4,6 +4,8 @@
  * live box office and see it refused, next to what a badge-only gate would have done.
  */
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
 import { streamSSE } from 'hono/streaming';
@@ -35,7 +37,22 @@ export function createAgentApp(opts: AgentAppOptions) {
   const app = new Hono();
   app.use('*', cors({ origin: '*' }));
   const ctx: AgentContext = { boxOfficeUrl: opts.boxOfficeUrl, stateDir: opts.stateDir };
+  const scoreboardFile = join(opts.stateDir, '..', 'scoreboard.json');
   const scoreboard = new Map<string, AttackResult>();
+  try {
+    for (const r of JSON.parse(readFileSync(scoreboardFile, 'utf8')) as AttackResult[]) scoreboard.set(r.id, r);
+  } catch {
+    // no earlier runs
+  }
+  const record = (r: AttackResult) => {
+    scoreboard.set(r.id, { ...r, at: new Date().toISOString() } as AttackResult);
+    try {
+      mkdirSync(dirname(scoreboardFile), { recursive: true });
+      writeFileSync(scoreboardFile, toJson([...scoreboard.values()]));
+    } catch (e) {
+      console.error(JSON.stringify({ level: 'error', msg: 'could not save scoreboard', error: (e as Error).message }));
+    }
+  };
 
   const hits = new Map<string, number[]>();
   const limited = (c: { req: { header: (n: string) => string | undefined } }) => {
@@ -133,7 +150,7 @@ export function createAgentApp(opts: AgentAppOptions) {
     if (!def) return c.json({ error: 'not_found' }, 404);
     return run(c, `attack:${def.id}`, async (onStep) => {
       const r = await runAttack(def, { ...ctx, onStep, fakeBoxOfficeUrl: `${opts.publicUrl}/fake-box-office` });
-      scoreboard.set(def.id, r);
+      record(r);
       return r;
     });
   });
@@ -152,7 +169,7 @@ export function createAgentApp(opts: AgentAppOptions) {
     const results: AttackResult[] = [];
     for (const def of ATTACKS) {
       const r = await exclusive(`attack:${def.id}`, () => runAttack(def, { ...ctx, onStep: () => undefined, fakeBoxOfficeUrl: `${opts.publicUrl}/fake-box-office` }));
-      scoreboard.set(def.id, r);
+      record(r);
       results.push(r);
     }
     return c.json(json({ results }));
