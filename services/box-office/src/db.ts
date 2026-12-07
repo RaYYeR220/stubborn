@@ -110,8 +110,20 @@ export class BoxOfficeDb {
     }
   }
 
+  private depth = 0;
+
+  /** Runs `fn` in one transaction; a nested call joins the outer one, so the whole unit commits or rolls back together. */
   tx<T>(fn: () => T): T {
+    if (this.depth > 0) {
+      this.depth++;
+      try {
+        return fn();
+      } finally {
+        this.depth--;
+      }
+    }
     this.db.exec('BEGIN IMMEDIATE');
+    this.depth = 1;
     try {
       const out = fn();
       this.db.exec('COMMIT');
@@ -119,6 +131,8 @@ export class BoxOfficeDb {
     } catch (e) {
       this.db.exec('ROLLBACK');
       throw e;
+    } finally {
+      this.depth = 0;
     }
   }
 
