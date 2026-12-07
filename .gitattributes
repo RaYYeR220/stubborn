@@ -1,0 +1,4 @@
+* text=auto eol=lf
+apps/web/public/agents/*.json -text
+apps/web/public/schemas/*.json -text
+*.wasm binary
