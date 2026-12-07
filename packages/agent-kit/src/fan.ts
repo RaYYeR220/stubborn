@@ -51,6 +51,11 @@ export interface FanAgentOptions {
   mandate: Mandate;
   fetch?: typeof fetch;
   onStep?: (step: Step) => void;
+  /**
+   * Replaces the agent's own prover. The attack scenarios use it (a replayed or borrowed proof) to show the box
+   * office refusing them; a real agent leaves it unset.
+   */
+  prover?: (ext: CredentialProofInfo, own: (ext: CredentialProofInfo) => Promise<string>) => Promise<string>;
 }
 
 export class RefusalError extends Error {
@@ -167,6 +172,33 @@ export class FanAgent {
     if (m.zones && !m.zones.includes(zone)) throw new MandateError(`owner did not ask for seats in the ${zone} zone`);
   }
 
+  /** A fresh Verified Fan presentation for one payment challenge, proving only what the credential says. */
+  async proveFan(ext: CredentialProofInfo): Promise<string> {
+    const fan = this.state.fan;
+    if (!fan) throw new MandateError('this agent has not enrolled its owner yet');
+    const want = ext.statements as { reveal: string[]; adult: boolean; homeFan: boolean };
+    const held = heldCredential(issuedCredentialFromJson(fan.credential as never), fan.key);
+    // The agent never claims what its credential does not say: it proves what it can and lets the box office decide.
+    const canAdult = want.adult && fan.adult;
+    const canHome = want.homeFan && fan.homeFan;
+    const vp = await presentCredential({
+      ...held,
+      challenge: ext.challenge,
+      statements: (b) => {
+        for (const tag of want.reveal) b.revealAttribute(tag);
+        if (canAdult) b.addRange('adult', 1n as never, 2n as never);
+        if (canHome) b.addMembership('homeFan', [1n as never]);
+      },
+    });
+    const missing = [want.adult && !canAdult && '18+', want.homeFan && !canHome && 'home-country residence'].filter(Boolean);
+    this.step({
+      kind: 'info',
+      title: 'Proved Verified Fan status for this payment',
+      detail: `reveals ${want.reveal.join(' + ')}${canAdult ? ' · proves 18+' : ''}${canHome ? ' · proves home-country resident' : ''}${missing.length ? ` · cannot prove ${missing.join(', ')}` : ''}; bound to this exact payment`,
+    });
+    return vp.toString();
+  }
+
   private async checkout(quote: Quote, keys: HeldKey[], ctx: { kind: 'sale' | 'resale'; listingId?: string }): Promise<CheckoutResult> {
     const fan = this.state.fan;
     if (!fan) throw new MandateError('this agent has not enrolled its owner yet');
@@ -177,31 +209,7 @@ export class FanAgent {
       signer: this.opts.wallet.signer,
       maxAmount: { asset: quote.asset, amount: quote.amount },
       fetch: this.fetch,
-      fulfilIdentity: async (ext: CredentialProofInfo) => {
-        const want = ext.statements as { reveal: string[]; adult: boolean; homeFan: boolean };
-        const held = heldCredential(issuedCredentialFromJson(fan.credential as never), fan.key);
-        const prove = (adult: boolean, homeFan: boolean) =>
-          presentCredential({
-            ...held,
-            challenge: ext.challenge,
-            statements: (b) => {
-              for (const tag of want.reveal) b.revealAttribute(tag);
-              if (adult) b.addRange('adult', 1n as never, 2n as never);
-              if (homeFan) b.addMembership('homeFan', [1n as never]);
-            },
-          });
-        // The agent never claims what its credential does not say: it proves what it can and lets the box office decide.
-        const canAdult = want.adult && fan.adult;
-        const canHome = want.homeFan && fan.homeFan;
-        const vp = await prove(canAdult, canHome);
-        const missing = [want.adult && !canAdult && '18+', want.homeFan && !canHome && 'home-country residence'].filter(Boolean);
-        this.step({
-          kind: 'info',
-          title: 'Proved Verified Fan status for this payment',
-          detail: `reveals ${want.reveal.join(' + ')}${canAdult ? ' · proves 18+' : ''}${canHome ? ' · proves home-country resident' : ''}${missing.length ? ` · cannot prove ${missing.join(', ')}` : ''}; bound to this exact payment`,
-        });
-        return vp.toString();
-      },
+      fulfilIdentity: (ext: CredentialProofInfo) => (this.opts.prover ? this.opts.prover(ext, (e) => this.proveFan(e)) : this.proveFan(ext)),
     });
     let result;
     try {

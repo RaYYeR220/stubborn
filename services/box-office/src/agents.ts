@@ -26,6 +26,7 @@ export function factsFromEvidence(ev: DeepCheckEvidence, raw: CheckResult[], has
     return found.length > 0 && found.every((c) => c.ok);
   };
   const checks: Check[] = GROUPS.map(([code, names]) => {
+    if (code === 'agent.registered' && !ev.agent) return { code, ok: false, detail: ev.agentError ? `not in the Agent Registry (${ev.agentError})` : 'not in the Agent Registry' };
     const found = all(names);
     const ok = code === 'agent.wallet' && !hasPayer ? passes([CHECK.walletIdp]) || found.length === 0 : found.length > 0 && found.every((c) => c.ok);
     const detail = found.length ? found.map((c) => c.detail).join(' · ') : 'not checked';
