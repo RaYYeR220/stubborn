@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-07T13:57:47.025Z",
+  "at": "2026-12-07T16:10:28.834Z",
   "network": "ccd:4221332d34e1694168c2a0c0b3fd0f27",
   "agentRegistry": {
     "cis8004": "<12802,0>",
@@ -29,14 +29,14 @@
       "wallet": "33jXtfPa7PDr2rM4oSqeTsSpufVgkTqJyoo1KLCKcajex1bBfo",
       "card": "https://stubborn-rayyer.vercel.app/agents/mikkel-agent.json",
       "verifiedFan": "64b5e4f760309a698b4771ececad367034c6e99768084e87fdbfa3754358b466",
-      "tickets": 2
+      "tickets": 4
     },
     {
       "agentId": "1951",
       "badge": "JyP9WtTVphfa9KsxmkufD",
       "wallet": "4BcPDersYvagSraJRPfJR6LzZ1pgUCsRaJotQUu6theo8axJUz",
       "card": "https://stubborn-rayyer.vercel.app/agents/sofie-agent.json",
-      "verifiedFan": "086e9dc28881b54e5b97fbe56f37184e0ac442e23ddcc43cd235364156901841",
+      "verifiedFan": "bfcace2fbb99ef8004da7b16212d08e21f33884204371ad2f618f188f4d5348f",
       "tickets": 3
     },
     {
@@ -49,6 +49,36 @@
     }
   ],
   "anchors": [
+    {
+      "batch": "90-94",
+      "root": "50ecbe6cb8fbf1896ec7cb8a3a12457ca1ed5e356b33e695cdea105796375bbf",
+      "tx": "40da745bb7b85474966632562331f4a6996051c53cc28b9c7f810f6d30f1637c"
+    },
+    {
+      "batch": "88-89",
+      "root": "2cdc28395c1724b7ceb4bc1c1ef53e404c348e6209548994bef4385b58c5e31a",
+      "tx": "96cf7752a1a4991fedb427eaae5ba14666afb92977c33ac4c45067f10faff1f1"
+    },
+    {
+      "batch": "83-87",
+      "root": "47cc93ef05549a606fa9a5c48f7a6feae8d91ebf7c3cbcc6861d1bfa954f6954",
+      "tx": "f5604433961265e1b4b51244892f8e0e8f46e9300dc520615363b2911c362711"
+    },
+    {
+      "batch": "81-82",
+      "root": "d624ef70168c48323e3f3809a50c3befc4c714dd236e007d300ece6cc9080d92",
+      "tx": "b2210db7670e06ae29af71df2f725cc6e1f4aaf98b08129ddde4de61096995e5"
+    },
+    {
+      "batch": "75-80",
+      "root": "2823043d73770cd778ffe24ab80fbaacaff2cf8f39fc77474c6d2329e41a5aa8",
+      "tx": "0fd0eb136a30e045900168ab66e868e87213da87bfe5340de8081f3a4e3e6217"
+    },
+    {
+      "batch": "62-74",
+      "root": "1b5a34bfc773cf4ab3b34e45ef32249c186c11f65b3eabc07b720cd8d28c45e1",
+      "tx": "f906e784bee1eaba5b092b7d03b275f8a10b6a1ab3826b2bce95b0d504cd990e"
+    },
     {
       "batch": "60-61",
       "root": "affb40a05bde52fa3d8c7e490cd6e03bc15ad394f1a25978bddfe426ccdaaa60",
