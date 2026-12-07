@@ -6,6 +6,8 @@ export const metadata: Metadata = {
   title: 'Stubborn — tickets for verified fans, not bots',
   description:
     'A box office for fans’ AI agents on Concordium: a verified human behind every buyer, payment over x402, tickets as revocable credentials, resale only at face value.',
+  metadataBase: new URL('https://stubborn-rayyer.vercel.app'),
+  openGraph: { title: 'Stubborn — tickets for verified fans, not bots', images: ['/og.png'] },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
