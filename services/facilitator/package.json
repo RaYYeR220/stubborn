@@ -1,0 +1,27 @@
+{
+  "name": "@stubborn/facilitator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": { ".": "./src/index.ts", "./*": "./src/*.ts" },
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc -p .",
+    "test": "node --test --import tsx test/*.test.ts"
+  },
+  "dependencies": {
+    "@concordium/web-sdk": "12.1.0",
+    "@grpc/grpc-js": "^1.14.7",
+    "@hono/node-server": "^2.1.11",
+    "@stubborn/chain": "workspace:*",
+    "@x402/concordium": "2.33.0",
+    "@x402/core": "2.33.0",
+    "hono": "^4.13.23"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

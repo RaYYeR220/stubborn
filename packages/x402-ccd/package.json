@@ -1,0 +1,26 @@
+{
+  "name": "@stubborn/x402-ccd",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": { ".": "./src/index.ts", "./*": "./src/*.ts" },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "node --test --import tsx test/*.test.ts",
+    "e2e": "tsx scripts/e2e.ts"
+  },
+  "dependencies": {
+    "@concordium/web-sdk": "12.1.0",
+    "@x402/concordium": "2.33.0",
+    "@x402/core": "2.33.0",
+    "hono": "^4.13.23"
+  },
+  "devDependencies": {
+    "@hono/node-server": "^2.1.11",
+    "@stubborn/chain": "workspace:*",
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
