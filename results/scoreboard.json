@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-07T13:42:47.522Z",
+  "at": "2026-12-07T13:57:47.025Z",
   "source": "https://34-88-95-218.sslip.io/api/scoreboard",
   "attacks": [
     {
@@ -10,13 +10,13 @@
       "by": "box office",
       "code": "agent.registered",
       "detail": "not in the Agent Registry",
-      "receipt": "c6103ff2bc9496174c09ee10bae30fc6824347872ef011e30afa9fd91c6c8489",
+      "receipt": "66ba4b483494a153e79cb31011eaed5bcaa7d2aa2c5e598f54fcd5ccc7e1c454",
       "baseline": {
         "lets_through": false,
         "why": "badge check fails: no CIS-8004 record found for this token"
       },
-      "ms": 2028,
-      "at": "2026-12-07T13:42:16.559Z"
+      "ms": 1990,
+      "at": "2026-12-07T13:57:24.908Z"
     },
     {
       "id": "impersonation",
@@ -25,14 +25,14 @@
       "refused": true,
       "by": "box office",
       "code": "agent.keyBinding",
-      "detail": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1 ed25519 ded54c8af4a745c4…; Active, solana-ed25519, owner matches · bound ded54c8af4a745c4edf980a1507411ab39628bfbcc42a3d5605a507a33301787 != expected e6427754051c9cf5f480d0cb3a682443b48cb47053fe7177ce2cd455031a73bf",
-      "receipt": "e596d29500023a2692af40baf9d6cc56477257140cc7f5b90c87a8945edb99df",
+      "detail": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1 ed25519 ded54c8af4a745c4…; Active, solana-ed25519, owner matches · bound ded54c8af4a745c4edf980a1507411ab39628bfbcc42a3d5605a507a33301787 != expected 6eab78677db7b3d5b001be47cec6668407011f9bb0fd83d814f8f8a1d9e09677",
+      "receipt": "467ac0905fe9d26e56c99821f545962d5ba60fa98f30f09595c8d5cab43c1627",
       "baseline": {
         "lets_through": true,
         "why": "badge #1953 is valid"
       },
-      "ms": 2175,
-      "at": "2026-12-07T13:42:18.735Z"
+      "ms": 1640,
+      "at": "2026-12-07T13:57:26.548Z"
     },
     {
       "id": "borrowed-credential",
@@ -42,13 +42,13 @@
       "by": "box office",
       "code": "fan.boundToAgent",
       "detail": "credential was issued to another agent",
-      "receipt": "74c905a42ecaced49bc9c95fa09eb3ba5a847b51a7226f54551fff04a750184e",
+      "receipt": "93e12f5e447093dc5a2ae777f9de59e21a4acbd20022fcfef202131c6a506284",
       "baseline": {
         "lets_through": true,
         "why": "badge #1951 is valid"
       },
-      "ms": 3080,
-      "at": "2026-12-07T13:42:21.815Z"
+      "ms": 2160,
+      "at": "2026-12-07T13:57:28.708Z"
     },
     {
       "id": "replayed-proof",
@@ -58,13 +58,13 @@
       "by": "box office",
       "code": "fan.credential",
       "detail": "wrong-challenge: presentation does not answer the expected challenge",
-      "receipt": "18f26f119d47aed570081f60a780e694f4e3784f5ae3ca5161934090b3764f96",
+      "receipt": "182f23524a856dc54c01616efa8e403bb0d42a19f925b742988b570dbedf7397",
       "baseline": {
         "lets_through": true,
         "why": "badge #1953 is valid"
       },
-      "ms": 1286,
-      "at": "2026-12-07T13:42:23.102Z"
+      "ms": 1254,
+      "at": "2026-12-07T13:57:29.963Z"
     },
     {
       "id": "wrong-wallet",
@@ -74,13 +74,13 @@
       "by": "box office",
       "code": "agent.wallet",
       "detail": "payer is not the agent’s registered wallet",
-      "receipt": "accda13229ac4b6f1254c0a278d4311359f73c8dfc902c06d4b1c5311cbd4859",
+      "receipt": "ee45f154934d1ecb15731da1ff68a42a354b462f06bd2e7f14cf44987e4b4f3e",
       "baseline": {
         "lets_through": true,
         "why": "badge #1953 is valid"
       },
-      "ms": 1455,
-      "at": "2026-12-07T13:42:24.558Z"
+      "ms": 1462,
+      "at": "2026-12-07T13:57:31.426Z"
     },
     {
       "id": "residency",
@@ -90,13 +90,13 @@
       "by": "box office",
       "code": "zone.home",
       "detail": "home end is reserved for home-country residents",
-      "receipt": "16cd4bc51112614d5a32fa4d6be386a8d24dc7d2e4c50616e4a646b6f3cf6b77",
+      "receipt": "7a81771936ca8248e8d09b5ecc5329027e7001620afa843ef784e6b8e98c9c01",
       "baseline": {
         "lets_through": true,
         "why": "badge #1951 is valid"
       },
-      "ms": 1614,
-      "at": "2026-12-07T13:42:26.172Z"
+      "ms": 1497,
+      "at": "2026-12-07T13:57:32.923Z"
     },
     {
       "id": "under-18",
@@ -106,13 +106,13 @@
       "by": "box office",
       "code": "zone.adult",
       "detail": "the lounge serves alcohol: 18+ only",
-      "receipt": "ed790127d4f0f620dfa4d340369f4e4055a913ad4ca5a63e5f6ce013ad86f65c",
+      "receipt": "1efbab87c3686607e410f46d874dbe838e55c6372195cfccf2b6db80cfc19e95",
       "baseline": {
         "lets_through": true,
         "why": "badge #1952 is valid"
       },
-      "ms": 1791,
-      "at": "2026-12-07T13:42:27.963Z"
+      "ms": 1736,
+      "at": "2026-12-07T13:57:34.660Z"
     },
     {
       "id": "over-cap",
@@ -122,13 +122,13 @@
       "by": "box office",
       "code": "cap.perFan",
       "detail": "5 of 4 per fan",
-      "receipt": "6bc38009edc7d2aaab08c99e205e8b58f2e275a785b2cc86ad726f96f293abe5",
+      "receipt": "ce76a0ba412c11b4060489607276cc8643293cbdee6df31bf181174d71c528b4",
       "baseline": {
         "lets_through": true,
         "why": "badge #1953 is valid"
       },
-      "ms": 1502,
-      "at": "2026-12-07T13:42:29.465Z"
+      "ms": 1434,
+      "at": "2026-12-07T13:57:36.095Z"
     },
     {
       "id": "above-face",
@@ -138,13 +138,13 @@
       "by": "box office",
       "code": "resale.price",
       "detail": "asking 245000000 above face value 24500000",
-      "receipt": "dbfd30a0b8a594ab097104cae5e580de8dd42ed0310021e12d077f5dda0fdc9d",
+      "receipt": "ab860777b557b4a0f694c3bbd8dc045b213f062a6953fd2a07efc16a0bb8d96f",
       "baseline": {
         "lets_through": true,
         "why": "badge #1953 is valid"
       },
       "ms": 1150,
-      "at": "2026-12-07T13:42:30.616Z"
+      "at": "2026-12-07T13:57:37.246Z"
     },
     {
       "id": "screenshot-pass",
@@ -154,13 +154,13 @@
       "by": "gate",
       "code": "stale-pass",
       "detail": "presentation does not answer the expected challenge",
-      "receipt": "134968a72bfcce36489c74d8673c88d926b4c73d503db09acf4914ae7c9d0443",
+      "receipt": "996435079dffa2e542a11a666c9ba6c782ad5334187c8aa445dcf3c4832b8247",
       "baseline": {
         "lets_through": true,
         "why": "a static barcode or screenshot scans fine"
       },
       "ms": 472,
-      "at": "2026-12-07T13:42:31.088Z"
+      "at": "2026-12-07T13:57:37.718Z"
     },
     {
       "id": "resold-ticket",
@@ -170,13 +170,13 @@
       "by": "gate",
       "code": "revoked",
       "detail": "credential 1e39efb5b2935ef67b5f515ba9dcb3b19aa76accf9a1f1b6c3752dcd77244b39 is Revoked",
-      "receipt": "b36fec677ffb8c714553cfc42f5e12a0bb0ade65e29c1f905c26f37af6187673",
+      "receipt": "44e738124ee02721d32930d3b86a4142ff97d139611552427a6a23db45894ba3",
       "baseline": {
         "lets_through": true,
         "why": "a copied ticket file would still look valid"
       },
-      "ms": 967,
-      "at": "2026-12-07T13:42:32.056Z"
+      "ms": 991,
+      "at": "2026-12-07T13:57:38.709Z"
     },
     {
       "id": "fake-box-office",
@@ -190,8 +190,8 @@
         "lets_through": true,
         "why": "badge #1951 is valid"
       },
-      "ms": 386,
-      "at": "2026-12-07T13:42:32.443Z"
+      "ms": 288,
+      "at": "2026-12-07T13:57:38.997Z"
     }
   ],
   "stubborn": {

@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-07T13:42:47.522Z",
+  "at": "2026-12-07T13:57:47.025Z",
   "network": "ccd:4221332d34e1694168c2a0c0b3fd0f27",
   "agentRegistry": {
     "cis8004": "<12802,0>",
@@ -49,6 +49,16 @@
     }
   ],
   "anchors": [
+    {
+      "batch": "60-61",
+      "root": "affb40a05bde52fa3d8c7e490cd6e03bc15ad394f1a25978bddfe426ccdaaa60",
+      "tx": "aba8ed211641b8cc1318329788f1ac5883a3234b86172817027e843974841d73"
+    },
+    {
+      "batch": "49-59",
+      "root": "255b516faad4ed2fabedbdcfe78187dd8de2f3861d091f515232ca43e99dfab1",
+      "tx": "116e857810cc9b6e06382128b0f44ef1d6987c8fb04f1bef5145ef22845c21ba"
+    },
     {
       "batch": "47-48",
       "root": "96c99ea581838d65ce55a55c0f27785169f49af93789824791b05885f27350c4",

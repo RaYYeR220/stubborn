@@ -13,7 +13,7 @@ Stubborn is a box office for fans’ AI agents on Concordium. It does not guess.
 **Try it:** [stubborn-rayyer.vercel.app/demo](https://stubborn-rayyer.vercel.app/demo) — every button runs on Concordium testnet, no wallet needed. Send a fan’s agent to buy, ask it in plain words, or fire any of twelve attacks and watch them bounce.
 
 <!-- stats:start -->
-7 tickets sold to verified fans’ agents · 1 resold at face value · 1 admitted at the gate · 48 attempts refused, each with a signed receipt · 10 receipt batches anchored on chain <sub>(`results/stats.json`, 2026-12-07)</sub>
+8 tickets sold to verified fans’ agents · 1 resold at face value · 1 admitted at the gate · 62 attempts refused, each with a signed receipt · 12 receipt batches anchored on chain <sub>(`results/stats.json`, 2026-12-07)</sub>
 <!-- stats:end -->
 
 ## What a fan gets
@@ -44,7 +44,7 @@ Every agent in Concordium’s Agent Registry carries the **Verified by Concordiu
 | Using a ticket after reselling it | refused by the gate: ticket revoked on resale | lets it through |
 | Fake box office | refused by the fan agent: seller is not a verified business | lets it through |
 
-<sub>Run against the live box office on Concordium testnet, 2026-12-07 13:42 UTC (`results/scoreboard.json`). Re-run any row from the Try it page.</sub>
+<sub>Run against the live box office on Concordium testnet, 2026-12-07 13:57 UTC (`results/scoreboard.json`). Re-run any row from the Try it page.</sub>
 <!-- scoreboard:end -->
 
 ## How it works
