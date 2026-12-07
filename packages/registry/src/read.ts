@@ -1,3 +1,6 @@
+import net from 'node:net';
+import dns from 'node:dns';
+import https from 'node:https';
 import { AccountAddress, BlockHash, ContractAddress } from '@concordium/web-sdk';
 import { grpc } from '@stubborn/chain';
 import { badgeOf, bytesFromDecoded, hex, optionOf, parseBadge, sha256Hex, tokenIdFromHex, tokenIdToHex, type ParsedBadge } from './codec.ts';
@@ -152,29 +155,113 @@ export async function moduleRefOf(contract: ContractRef, opts: ReadOpts = {}): P
 const MAX_CARD_BYTES = 512 * 1024;
 
 /** Fetches an Agent Card and hashes the body exactly as served. */
+/**
+ * Fetches an Agent Card from the URL its registrant put on chain, without letting that URL reach anything it
+ * should not: https only, every resolved address checked at connect time against private, loopback, link-local
+ * and other non-public ranges (so a DNS answer cannot change between the check and the connection), redirects
+ * refused, and the body read as a stream with a hard size cap.
+ */
 export async function fetchCard(url: string, timeoutMs = 10_000): Promise<FetchedCard> {
+  let target: URL;
   try {
-    const res = await fetch(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs) });
-    const buf = new Uint8Array(await res.arrayBuffer());
-    if (buf.length > MAX_CARD_BYTES) return { url, status: res.status, error: `card larger than ${MAX_CARD_BYTES} bytes` };
-    let json: any;
-    try {
-      json = JSON.parse(Buffer.from(buf).toString('utf8'));
-    } catch {
-      json = undefined;
-    }
-    return {
-      url,
-      status: res.status,
-      sha256: sha256Hex(buf),
-      bytes: buf.length,
-      contentType: res.headers.get('content-type') ?? undefined,
-      json,
-      error: res.ok ? (json ? undefined : 'body is not JSON') : `HTTP ${res.status}`,
-    };
-  } catch (e: any) {
-    return { url, status: 0, error: e?.message ?? String(e) };
+    target = new URL(url);
+  } catch {
+    return { url, status: 0, error: 'not a URL' };
   }
+  if (target.protocol !== 'https:') return { url, status: 0, error: 'card URL must use https' };
+  if (net.isIP(target.hostname.replace(/^\[|\]$/g, '')) && !isPublicAddress(target.hostname.replace(/^\[|\]$/g, ''))) {
+    return { url, status: 0, error: 'card host is not a public address' };
+  }
+  return new Promise<FetchedCard>((resolve) => {
+    let settled = false;
+    const done = (r: FetchedCard) => {
+      if (!settled) {
+        settled = true;
+        resolve(r);
+      }
+    };
+    const req = https.get(
+      target,
+      {
+        headers: { accept: 'application/json' },
+        lookup: (hostname, options, cb) => {
+          dns.lookup(hostname, { all: true }, (err, addresses) => {
+            if (err) return (cb as (e: Error | null, a: string, f: number) => void)(err, '', 0);
+            const list = addresses as dns.LookupAddress[];
+            const bad = list.find((a) => !isPublicAddress(a.address));
+            if (bad || list.length === 0) return (cb as (e: Error | null, a: string, f: number) => void)(new Error('card host is not a public address'), '', 0);
+            if ((options as { all?: boolean }).all) return (cb as unknown as (e: null, a: dns.LookupAddress[]) => void)(null, list);
+            (cb as (e: null, a: string, f: number) => void)(null, list[0].address, list[0].family);
+          });
+        },
+      },
+      (res) => {
+        const status = res.statusCode ?? 0;
+        if (status >= 300 && status < 400) {
+          res.resume();
+          return done({ url, status, error: 'redirects are not followed' });
+        }
+        const chunks: Buffer[] = [];
+        let size = 0;
+        res.on('data', (chunk: Buffer) => {
+          size += chunk.length;
+          if (size > MAX_CARD_BYTES) {
+            req.destroy();
+            return done({ url, status, error: `card larger than ${MAX_CARD_BYTES} bytes` });
+          }
+          chunks.push(chunk);
+        });
+        res.on('end', () => {
+          const buf = new Uint8Array(Buffer.concat(chunks));
+          let json: any;
+          try {
+            json = JSON.parse(Buffer.from(buf).toString('utf8'));
+          } catch {
+            json = undefined;
+          }
+          const ok = status >= 200 && status < 300;
+          done({
+            url,
+            status,
+            sha256: sha256Hex(buf),
+            bytes: buf.length,
+            contentType: (res.headers['content-type'] as string | undefined) ?? undefined,
+            json,
+            error: ok ? (json ? undefined : 'body is not JSON') : `HTTP ${status}`,
+          });
+        });
+        res.on('error', () => done({ url, status, error: 'connection failed while reading the card' }));
+      },
+    );
+    req.setTimeout(timeoutMs, () => {
+      req.destroy();
+      done({ url, status: 0, error: 'timed out fetching the card' });
+    });
+    req.on('error', (e) => done({ url, status: 0, error: /public address/.test(String(e?.message)) ? 'card host is not a public address' : 'could not fetch the card' }));
+  });
+}
+
+const NON_PUBLIC = (() => {
+  const b = new net.BlockList();
+  for (const [a, p] of [
+    ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12],
+    ['192.0.0.0', 24], ['192.0.2.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['198.51.100.0', 24], ['203.0.113.0', 24],
+    ['224.0.0.0', 4], ['240.0.0.0', 4],
+  ] as const) b.addSubnet(a, p, 'ipv4');
+  for (const [a, p] of [['::', 128], ['::1', 128], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8], ['2001:db8::', 32], ['64:ff9b::', 96]] as const) b.addSubnet(a, p, 'ipv6');
+  return b;
+})();
+
+/** True for addresses on the public internet only. */
+export function isPublicAddress(address: string): boolean {
+  const v = net.isIP(address);
+  if (v === 4) return !NON_PUBLIC.check(address, 'ipv4');
+  if (v === 6) {
+    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address);
+    if (mapped) return isPublicAddress(mapped[1]);
+    return !NON_PUBLIC.check(address, 'ipv6');
+  }
+  return false;
 }
 
 /** Fetches the agent's card and compares its hash with the on-chain anchor. */

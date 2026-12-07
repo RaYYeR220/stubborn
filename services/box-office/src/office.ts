@@ -45,11 +45,21 @@ export interface OfficeConfig {
   publicUrl: string;
 }
 
+/** Delivery cannot complete after payment; the caller refunds. */
+export class DeliveryError extends Error {}
+
+/** A problem with the request itself; its message is safe to show the caller. */
+export class BadRequest extends Error {}
+
 export class RefusedError extends Error {
   constructor(readonly decision: Decision, readonly receipt?: string) {
     super(decision.refusal?.detail ?? 'refused');
   }
 }
+
+/** A quote lives long enough to verify and settle; its seats are held a little longer than that. */
+const QUOTE_SECONDS = 150;
+const HOLD_SECONDS = 240;
 
 const registryKey = (r: RegistryAddress) => `${r.index}:${r.subindex}`;
 const issuedView = (c: IssuedCredential): IssuedCredentialView => JSON.parse(issuedCredentialToJson(c));
@@ -156,18 +166,20 @@ export class Office {
   quote(input: { agentId: string; requestKey: string; eventId: string; section: string; quantity: number; ticketKeys: string[] }): Quote {
     const event = this.event(input.eventId);
     const section = sectionOf(event, input.section);
-    if (!Number.isInteger(input.quantity) || input.quantity < 1 || input.quantity > event.perFanCap) throw new Error(`quantity must be 1..${event.perFanCap}`);
-    const keys = input.ticketKeys.map((k) => k.toLowerCase());
+    if (!Number.isInteger(input.quantity) || input.quantity < 1 || input.quantity > event.perFanCap) throw new BadRequest(`quantity must be 1..${event.perFanCap}`);
+    const keys = (Array.isArray(input.ticketKeys) ? input.ticketKeys : []).map((k) => String(k).toLowerCase());
     if (keys.length !== input.quantity || new Set(keys).size !== keys.length || keys.some((k) => !/^[0-9a-f]{64}$/.test(k))) {
-      throw new Error('one distinct 32-byte hex ticket key per seat is required');
+      throw new BadRequest('one distinct 32-byte hex ticket key per seat is required');
     }
-    if (keys.some((k) => this.cfg.db.ticket(k))) throw new Error('a ticket key was already used');
-    const seats = this.cfg.db.holdSeats(event.id, section.id, input.quantity, input.agentId);
-    if (!seats) throw new Error(`no ${input.quantity} adjacent seats left in ${section.name}`);
+    if (keys.some((k) => this.cfg.db.ticket(k))) throw new BadRequest('a ticket key was already used');
+    // An agent cannot sit on more seats at once than a fan may buy: holds are not a way to empty a section.
+    if (this.cfg.db.heldByAgent(input.agentId) + input.quantity > event.perFanCap) throw new BadRequest(`this agent already holds seats; at most ${event.perFanCap} at a time`);
+    const seats = this.cfg.db.holdSeats(event.id, section.id, input.quantity, input.agentId, HOLD_SECONDS);
+    if (!seats) throw new BadRequest(`no ${input.quantity} adjacent seats left in ${section.name}`);
     const amount = section.faceValue * BigInt(input.quantity);
     const id = randomUUID();
-    const expiresAt = new Date(Date.now() + 120_000).toISOString();
-    this.cfg.db.putChallenge(id, 'quote', '-', { id, kind: 'sale', ...input, ticketKeys: keys, seats, amount: amount.toString(), payTo: this.cfg.boxOffice.wallet }, 120);
+    const expiresAt = new Date(Date.now() + QUOTE_SECONDS * 1000).toISOString();
+    this.cfg.db.putChallenge(id, 'quote', '-', { id, kind: 'sale', ...input, ticketKeys: keys, seats, amount: amount.toString(), payTo: this.cfg.boxOffice.wallet }, QUOTE_SECONDS);
     return {
       id, kind: 'sale', eventId: event.id, section: section.id, seats, amount: amount.toString(), asset: event.asset.id,
       payTo: this.cfg.boxOffice.wallet, expiresAt, checkout: `${this.cfg.publicUrl}/api/quotes/${id}/checkout`,
@@ -228,6 +240,7 @@ export class Office {
   async decideCheckout(q: QuoteRecord, ctx: { requestKey: string; payer: string; presentation: unknown; challenge: string }): Promise<{ decision: Decision; fan: FanClaims; registry: RegistryFacts; baseline: Decision; proof: ReceiptBody['proof'] }> {
     const event = this.event(q.eventId);
     const section = sectionOf(event, q.section);
+    if (q.kind === 'resale' && !this.cfg.db.listingReservedFor(q.listingId!, q.id)) throw new BadRequest('this listing is no longer reserved for this quote');
     const [agent, fan] = await Promise.all([
       this.cfg.agents.facts(q.agentId, { requestKey: ctx.requestKey, payer: ctx.payer }),
       this.fanClaims(ctx.presentation, ctx.challenge),
@@ -244,7 +257,9 @@ export class Office {
   }
 
   refuse(q: QuoteRecord, decision: Decision, ctx: { requestKey: string; owner: string | null; proof?: ReceiptBody['proof'] }): string {
-    this.cfg.db.releaseSeats(q.eventId, q.section, q.seats);
+    // A refused quote is dead: consume it so it cannot be paid later, and give its seats back.
+    this.cfg.db.takeChallenge(q.id, 'quote');
+    if (q.kind === 'sale') this.cfg.db.releaseSeats(q.eventId, q.section, q.seats, q.agentId);
     return this.receipt({
       kind: 'refusal', eventId: q.eventId, seat: q.seats[0] ? { section: q.section, ...q.seats[0] } : undefined,
       agent: { tokenId: q.agentId, owner: ctx.owner, key: ctx.requestKey }, checks: decision.checks, proof: ctx.proof,
@@ -271,15 +286,28 @@ export class Office {
   async fulfil(q: QuoteRecord, ctx: { requestKey: string; owner: string | null; fanId: string; payment: { tx: string; payer: string; payTo: string; amount: string; asset: string }; checks: Check[]; proof?: ReceiptBody['proof'] }) {
     const event = this.event(q.eventId);
     const section = sectionOf(event, q.section);
-    this.cfg.db.takeChallenge(q.id, 'quote');
     const orderId = q.id;
-    this.cfg.db.insertOrder({ id: orderId, kind: q.kind, event_id: event.id, agent_id: q.agentId, fan_id: ctx.fanId, payer: ctx.payment.payer, pay_to: ctx.payment.payTo, amount: q.amount, asset: event.asset.id, tx: ctx.payment.tx, status: 'paid' });
+    // Everything that makes this order the only claim on these seats happens in one transaction: the quote is
+    // consumed, the seats (or the listing) are still this agent's, and the fan is still within the cap.
+    let seller: ListingRow | undefined;
+    this.cfg.db.tx(() => {
+      if (!this.cfg.db.takeChallenge(q.id, 'quote')) throw new DeliveryError('quote already used or expired');
+      const held = this.cfg.db.heldByFan(event.id, ctx.fanId);
+      if (held + q.seats.length > event.perFanCap) throw new DeliveryError(`fan would hold ${held + q.seats.length} of ${event.perFanCap}`);
+      if (q.kind === 'resale') {
+        seller = this.cfg.db.listing(q.listingId!);
+        if (!seller || seller.reserved_by !== q.id || !this.cfg.db.closeListing(seller.id, q.agentId, ctx.payment.tx)) throw new DeliveryError('listing is no longer reserved for this quote');
+      } else {
+        const free = this.cfg.db.db
+          .prepare(`SELECT COUNT(*) AS n FROM seats WHERE event_id = ? AND section = ? AND status = 'held' AND agent_id = ? AND (${q.seats.map(() => '(row = ? AND seat = ?)').join(' OR ')})`)
+          .get(event.id, section.id, q.agentId, ...q.seats.flatMap((x) => [x.row, x.seat])) as { n: number };
+        if (free.n !== q.seats.length) throw new DeliveryError('the seat hold expired before payment settled');
+      }
+      this.cfg.db.insertOrder({ id: orderId, kind: q.kind, event_id: event.id, agent_id: q.agentId, fan_id: ctx.fanId, payer: ctx.payment.payer, pay_to: ctx.payment.payTo, amount: q.amount, asset: event.asset.id, tx: ctx.payment.tx, status: 'paid' });
+    });
 
     let revokeTx: string | undefined;
-    let seller: ListingRow | undefined;
-    if (q.kind === 'resale') {
-      seller = this.cfg.db.listing(q.listingId!);
-      if (!seller || !this.cfg.db.closeListing(seller.id, q.agentId, ctx.payment.tx)) throw new Error('listing is no longer open');
+    if (q.kind === 'resale' && seller) {
       const r = await revokeAsIssuer({ registry: STUBBORN_REGISTRIES.ticket, issuerAccount: this.cfg.issuerAccount, holderPubKey: seller.holder_key, reason: 'resold' });
       revokeTx = r.txHash;
       this.cfg.db.setTicketStatus(seller.holder_key, 'revoked');
@@ -297,7 +325,10 @@ export class Office {
     this.cfg.db.tx(() => {
       issued.forEach((c, i) => {
         const s = q.seats[i];
-        this.cfg.db.markSold(event.id, section.id, s.row, s.seat, c.holderId, q.agentId);
+        const ok = seller
+          ? this.cfg.db.transferSeat(event.id, section.id, s.row, s.seat, seller.holder_key, c.holderId, q.agentId)
+          : this.cfg.db.markSold(event.id, section.id, s.row, s.seat, c.holderId, q.agentId);
+        if (!ok) throw new DeliveryError(`seat ${s.row}/${s.seat} is no longer available`);
         this.cfg.db.insertTicket({
           holder_key: c.holderId, event_id: event.id, section: section.id, row: s.row, seat: s.seat, agent_id: q.agentId, fan_id: ctx.fanId,
           registry: registryKey(c.registry), register_tx: c.txHash, status: 'active', entered_at: null, order_id: orderId, face_value: section.faceValue.toString(),
@@ -327,32 +358,58 @@ export class Office {
    * The box office's own wallet pays the refund, so a buyer is never left without either the seats or the money.
    */
   async refund(q: QuoteRecord, ctx: { requestKey: string; owner: string | null; payment: { tx: string; payer: string; payTo: string; amount: string; asset: string }; error: string }) {
+    // Only money the box office itself received is refunded from its wallet. A resale paid the seller directly,
+    // so a failed hand-over is recorded for review instead of being paid out of the house wallet.
+    const paidToUs = ctx.payment.payTo === this.cfg.boxOffice.wallet;
     let refundTx: string | null = null;
-    try {
-      refundTx = await transferBack(this.cfg.boxOffice.walletSender, ctx.payment.payer, BigInt(ctx.payment.amount), ctx.payment.asset, `refund:${q.id}`);
-    } catch (e) {
-      refundTx = null;
-      ctx.error += `; refund failed: ${(e as Error).message}`;
+    if (paidToUs) {
+      try {
+        refundTx = await transferBack(this.cfg.boxOffice.walletSender, ctx.payment.payer, BigInt(ctx.payment.amount), ctx.payment.asset, `refund:${q.id}`);
+      } catch (e) {
+        refundTx = null;
+        ctx.error += `; refund failed: ${(e as Error).message}`;
+      }
     }
-    this.cfg.db.releaseSeats(q.eventId, q.section, q.seats);
-    try {
-      this.cfg.db.setOrder(q.id, refundTx ? 'refunded' : 'refund-failed', null);
-    } catch {
-      // the order row may not exist if the failure came first
+    const status = !paidToUs ? 'needs-review' : refundTx ? 'refunded' : 'refund-failed';
+    const existing = this.cfg.db.order(q.id);
+    if (existing) {
+      // An order row means this quote reached delivery; it is the record of what happened, so keep the seats as they are.
+      this.cfg.db.setOrder(q.id, status, null);
+    } else {
+      this.cfg.db.insertOrder({ id: q.id, kind: q.kind, event_id: q.eventId, agent_id: q.agentId, fan_id: '', payer: ctx.payment.payer, pay_to: ctx.payment.payTo, amount: ctx.payment.amount, asset: ctx.payment.asset, tx: ctx.payment.tx, status });
+      if (q.kind === 'sale') this.cfg.db.releaseSeats(q.eventId, q.section, q.seats, q.agentId);
     }
     const receipt = this.receipt({
       kind: 'refusal', eventId: q.eventId, seat: { section: q.section, ...q.seats[0] },
       agent: { tokenId: q.agentId, owner: ctx.owner, key: ctx.requestKey }, payment: ctx.payment,
-      checks: [{ code: 'sale.open', ok: false, detail: `could not deliver after payment (${ctx.error}); ${refundTx ? `refunded in ${refundTx}` : 'refund pending'}` }],
+      checks: [{ code: 'sale.open', ok: false, detail: `could not deliver after payment (${ctx.error}); ${refundTx ? `refunded in ${refundTx}` : paidToUs ? 'refund pending' : 'held for review'}` }],
     });
     return { refundTx, receipt };
+  }
+
+  /** Retries refunds that failed (the node or the wallet was unavailable at the time). */
+  async retryFailedRefunds(): Promise<number> {
+    let done = 0;
+    for (const o of this.cfg.db.ordersWithStatus('refund-failed')) {
+      if (!o.payer) continue;
+      try {
+        const tx = await transferBack(this.cfg.boxOffice.walletSender, o.payer, BigInt(o.amount), o.asset, `refund:${o.id}`);
+        this.cfg.db.setOrder(o.id, 'refunded', null);
+        this.receipt({ kind: 'refusal', eventId: o.event_id, agent: { tokenId: o.agent_id, owner: null, key: null }, payment: { tx: o.tx ?? '', payer: o.payer, payTo: this.cfg.boxOffice.wallet, amount: o.amount, asset: o.asset }, checks: [{ code: 'sale.open', ok: false, detail: `refund completed in ${tx}` }] });
+        done++;
+      } catch {
+        // try again on the next round
+      }
+    }
+    return done;
   }
 
   // ------------------------------------------------------------------ resale
 
   listingChallenge(agentId: string, requestKey: string, holderKey: string) {
     const t = this.cfg.db.ticket(holderKey.toLowerCase());
-    if (!t || t.agent_id !== agentId || t.status !== 'active') throw new Error('this agent holds no active ticket with that key');
+    if (!t || t.agent_id !== agentId || t.status !== 'active') throw new BadRequest('this agent holds no active ticket with that key');
+    if (this.cfg.db.openListingForTicket(t.holder_key)) throw new BadRequest('this ticket is already listed');
     const challenge = newChallenge();
     const id = randomUUID();
     this.cfg.db.putChallenge(id, 'listing', challenge, { agentId, requestKey, holderKey: t.holder_key }, 300);
@@ -362,14 +419,15 @@ export class Office {
   async createListing(input: { agentId: string; requestKey: string; challengeId: string; price: string; presentation: unknown }) {
     const ch = this.cfg.db.takeChallenge(input.challengeId, 'listing');
     const data = ch?.data as { agentId: string; requestKey: string; holderKey: string } | undefined;
-    if (!ch || !data || data.agentId !== input.agentId || data.requestKey !== input.requestKey) throw new Error('listing challenge unknown, used or expired');
+    if (!ch || !data || data.agentId !== input.agentId || data.requestKey !== input.requestKey) throw new BadRequest('listing challenge unknown, used or expired');
+    if (!/^\d{1,20}$/.test(String(input.price))) throw new BadRequest('price must be a whole number of minor units');
     const t = this.cfg.db.ticket(data.holderKey)!;
     const event = this.event(t.event_id);
     const section = sectionOf(event, t.section);
     const v = await verifyPresentationOnChain(input.presentation as string, { expectedChallenge: ch.challenge, trustedRegistries: [STUBBORN_REGISTRIES.ticket] });
     const holds = v.ok && v.credentials.some((c) => c.holder.toLowerCase() === t.holder_key && c.status === 'Active');
     const agent = await this.cfg.agents.facts(input.agentId, { requestKey: input.requestKey });
-    const price = BigInt(input.price);
+    const price = BigInt(String(input.price));
     const checks: Check[] = [
       ...agent.checks.filter((c) => ['agent.active', 'agent.keyBinding'].includes(c.code)),
       ...listingChecks({ event, section, price, sellerHolds: holds, now: new Date() }),
@@ -385,21 +443,27 @@ export class Office {
       seller_agent_id: input.agentId, pay_to: agent.wallet!, price: price.toString(), face_value: section.faceValue.toString(),
       status: 'open', created_at: new Date().toISOString(), buyer_agent_id: null, payment_tx: null,
     };
-    this.cfg.db.insertListing(listing);
+    try {
+      this.cfg.db.insertListing(listing);
+    } catch {
+      throw new BadRequest('this ticket is already listed');
+    }
     return { listing, checks };
   }
 
   resaleQuote(input: { agentId: string; requestKey: string; listingId: string; ticketKey: string }): Quote {
     const l = this.cfg.db.listing(input.listingId);
-    if (!l || l.status !== 'open') throw new Error('listing is not open');
-    if (l.seller_agent_id === input.agentId) throw new Error('an agent cannot buy its own listing');
-    const key = input.ticketKey.toLowerCase();
-    if (!/^[0-9a-f]{64}$/.test(key) || this.cfg.db.ticket(key)) throw new Error('a fresh 32-byte hex ticket key is required');
+    if (!l || l.status !== 'open') throw new BadRequest('listing is not open');
+    if (l.seller_agent_id === input.agentId) throw new BadRequest('an agent cannot buy its own listing');
+    const key = String(input.ticketKey ?? '').toLowerCase();
+    if (!/^[0-9a-f]{64}$/.test(key) || this.cfg.db.ticket(key)) throw new BadRequest('a fresh 32-byte hex ticket key is required');
     const id = randomUUID();
+    // One live quote per listing: whoever reserves it first may pay for it; the reservation lapses with the quote.
+    if (!this.cfg.db.reserveListing(l.id, id, QUOTE_SECONDS)) throw new BadRequest('someone else is buying this listing right now');
     const seats = [{ row: l.row, seat: l.seat }];
-    this.cfg.db.putChallenge(id, 'quote', '-', { id, kind: 'resale', listingId: l.id, agentId: input.agentId, requestKey: input.requestKey, eventId: l.event_id, section: l.section, quantity: 1, ticketKeys: [key], seats, amount: l.price, payTo: l.pay_to }, 120);
+    this.cfg.db.putChallenge(id, 'quote', '-', { id, kind: 'resale', listingId: l.id, agentId: input.agentId, requestKey: input.requestKey, eventId: l.event_id, section: l.section, quantity: 1, ticketKeys: [key], seats, amount: l.price, payTo: l.pay_to }, QUOTE_SECONDS);
     const event = this.event(l.event_id);
-    return { id, kind: 'resale', eventId: l.event_id, section: l.section, seats, amount: l.price, asset: event.asset.id, payTo: l.pay_to, expiresAt: new Date(Date.now() + 120_000).toISOString(), checkout: `${this.cfg.publicUrl}/api/quotes/${id}/checkout` };
+    return { id, kind: 'resale', eventId: l.event_id, section: l.section, seats, amount: l.price, asset: event.asset.id, payTo: l.pay_to, expiresAt: new Date(Date.now() + QUOTE_SECONDS * 1000).toISOString(), checkout: `${this.cfg.publicUrl}/api/quotes/${id}/checkout` };
   }
 
   // ------------------------------------------------------------------ gate
@@ -438,9 +502,9 @@ export class Office {
     const first = pending[0].seq;
     const last = pending[pending.length - 1].seq;
     const payload = anchorPayload(root, first, last, pending[pending.length - 1].hash);
-    const anchorId = this.cfg.db.insertAnchor({ first_seq: first, last_seq: last, root, payload, tx: null });
+    // The batch is recorded only once the chain has it; a failed write leaves the receipts for the next round.
     const r = await registerData(this.cfg.issuerAccount, payload);
-    this.cfg.db.setAnchorTx(anchorId, r.txHash);
+    const anchorId = this.cfg.db.insertAnchor({ first_seq: first, last_seq: last, root, payload, tx: r.txHash });
     return { anchorId, tx: r.txHash, count: pending.length };
   }
 }

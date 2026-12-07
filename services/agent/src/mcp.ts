@@ -36,8 +36,9 @@ export function buildMcpServer(ctx: AgentContext, slug: string) {
   return server;
 }
 
-export function mountMcp(app: Hono, ctx: AgentContext) {
+export function mountMcp(app: Hono, ctx: AgentContext, limited: (c: { req: { header: (n: string) => string | undefined } }) => boolean = () => false) {
   app.all('/mcp', async (c) => {
+    if (c.req.method === 'POST' && limited(c)) return c.json({ jsonrpc: '2.0', id: null, error: { code: -32000, message: 'rate limited' } }, 429);
     const slug = c.req.query('persona') ?? 'mikkel-agent';
     try {
       personaInfo(slug);

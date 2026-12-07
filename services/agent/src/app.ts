@@ -54,16 +54,29 @@ export function createAgentApp(opts: AgentAppOptions) {
     }
   };
 
+  /**
+   * Per-client limits. The service listens on localhost behind the reverse proxy, which sets X-Forwarded-For to
+   * the address it saw; the rightmost entry is the one it added, so a client cannot choose its own bucket.
+   */
   const hits = new Map<string, number[]>();
-  const limited = (c: { req: { header: (n: string) => string | undefined } }) => {
-    const ip = c.req.header('x-forwarded-for')?.split(',')[0].trim() ?? 'local';
+  const clientOf = (c: { req: { header: (n: string) => string | undefined } }) =>
+    c.req.header('x-forwarded-for')?.split(',').map((x) => x.trim()).filter(Boolean).pop() ?? 'direct';
+  const limitedIn = (bucket: string, max: number) => (c: { req: { header: (n: string) => string | undefined } }) => {
+    const key = `${bucket}:${clientOf(c)}`;
     const now = Date.now();
-    const recent = (hits.get(ip) ?? []).filter((t) => now - t < opts.rateLimit.windowMs);
-    if (recent.length >= opts.rateLimit.max) return true;
+    const recent = (hits.get(key) ?? []).filter((t) => now - t < opts.rateLimit.windowMs);
+    if (recent.length >= max) return true;
     recent.push(now);
-    hits.set(ip, recent);
+    hits.set(key, recent);
     return false;
   };
+  const limited = limitedIn('runs', opts.rateLimit.max);
+  const passLimited = limitedIn('pass', opts.rateLimit.max * 8);
+  const mcpLimited = limitedIn('mcp', opts.rateLimit.max * 4);
+  setInterval(() => {
+    const now = Date.now();
+    for (const [k, v] of hits) if (v.every((t) => now - t >= opts.rateLimit.windowMs)) hits.delete(k);
+  }, 60_000).unref();
 
   /** Streams an agent run as server-sent events: one `step` per action, then `done` or `failed`. */
   const run = (c: Context, key: string, fn: (onStep: (s: Step) => void) => Promise<unknown>) => {
@@ -141,6 +154,7 @@ export function createAgentApp(opts: AgentAppOptions) {
 
   /** A fresh gate pass for the current window (the phone asks for a new one every few seconds). */
   app.get('/api/personas/:slug/pass', async (c) => {
+    if (passLimited(c)) return c.json({ error: 'rate_limited' }, 429);
     const slug = c.req.param('slug');
     const { agent } = makeAgent(ctx, slug);
     const ticketKey = c.req.query('ticketKey') ?? agent.state.tickets.find((t) => t.status === 'active')?.key.public;
@@ -221,6 +235,6 @@ export function createAgentApp(opts: AgentAppOptions) {
     return c.json({ agentId: s.tokenId, badge: s.badge, wallet: s.wallet?.address });
   });
 
-  mountMcp(app, ctx);
+  mountMcp(app, ctx, (c) => mcpLimited(c));
   return { app, scoreboard };
 }

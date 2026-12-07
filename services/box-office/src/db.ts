@@ -53,6 +53,8 @@ export interface ListingRow {
   created_at: string;
   buyer_agent_id: string | null;
   payment_tx: string | null;
+  reserved_by?: string | null;
+  reserved_until?: string | null;
 }
 
 export class BoxOfficeDb {
@@ -90,6 +92,7 @@ export class BoxOfficeDb {
         id TEXT PRIMARY KEY, holder_key TEXT NOT NULL, event_id TEXT NOT NULL, section TEXT NOT NULL, row TEXT NOT NULL,
         seat TEXT NOT NULL, seller_agent_id TEXT NOT NULL, pay_to TEXT NOT NULL, price TEXT NOT NULL, face_value TEXT NOT NULL,
         status TEXT NOT NULL, created_at TEXT NOT NULL, buyer_agent_id TEXT, payment_tx TEXT);
+      CREATE UNIQUE INDEX IF NOT EXISTS listings_one_open_per_ticket ON listings (holder_key) WHERE status = 'open';
       CREATE TABLE IF NOT EXISTS receipts (seq INTEGER PRIMARY KEY, hash TEXT NOT NULL UNIQUE, kind TEXT NOT NULL,
         event_id TEXT, agent_id TEXT, json TEXT NOT NULL, anchor_id INTEGER);
       CREATE TABLE IF NOT EXISTS anchors (id INTEGER PRIMARY KEY AUTOINCREMENT, first_seq INTEGER NOT NULL,
@@ -97,6 +100,14 @@ export class BoxOfficeDb {
       CREATE TABLE IF NOT EXISTS challenges (id TEXT PRIMARY KEY, kind TEXT NOT NULL, challenge TEXT NOT NULL,
         data TEXT NOT NULL, expires_at TEXT NOT NULL, used INTEGER NOT NULL DEFAULT 0);
     `);
+    // Columns added after the first deployment (each ALTER fails harmlessly once applied).
+    for (const ddl of [`ALTER TABLE listings ADD COLUMN reserved_by TEXT`, `ALTER TABLE listings ADD COLUMN reserved_until TEXT`]) {
+      try {
+        this.db.exec(ddl);
+      } catch {
+        // already there
+      }
+    }
   }
 
   tx<T>(fn: () => T): T {
@@ -167,13 +178,41 @@ export class BoxOfficeDb {
     });
   }
 
-  releaseSeats(eventId: string, section: string, seats: { row: string; seat: string }[]) {
-    const upd = this.db.prepare(`UPDATE seats SET status = 'free', agent_id = NULL, hold_until = NULL, holder_key = NULL WHERE event_id = ? AND section = ? AND row = ? AND seat = ? AND status != 'sold'`);
-    this.tx(() => seats.forEach((s) => upd.run(eventId, section, s.row, s.seat)));
+  /** Releases seats this agent still holds (never a sold seat, never someone else's hold). */
+  releaseSeats(eventId: string, section: string, seats: { row: string; seat: string }[], agentId: string) {
+    const upd = this.db.prepare(`UPDATE seats SET status = 'free', agent_id = NULL, hold_until = NULL, holder_key = NULL WHERE event_id = ? AND section = ? AND row = ? AND seat = ? AND status = 'held' AND agent_id = ?`);
+    this.tx(() => seats.forEach((s) => upd.run(eventId, section, s.row, s.seat, agentId)));
   }
 
-  markSold(eventId: string, section: string, row: string, seat: string, holderKey: string, agentId: string) {
-    this.db.prepare(`UPDATE seats SET status = 'sold', holder_key = ?, agent_id = ?, hold_until = NULL WHERE event_id = ? AND section = ? AND row = ? AND seat = ?`).run(holderKey, agentId, eventId, section, row, seat);
+  /** Sells a seat this agent holds; false if the hold was lost (expired and taken by someone else). */
+  markSold(eventId: string, section: string, row: string, seat: string, holderKey: string, agentId: string): boolean {
+    return (
+      this.db
+        .prepare(`UPDATE seats SET status = 'sold', holder_key = ?, agent_id = ?, hold_until = NULL WHERE event_id = ? AND section = ? AND row = ? AND seat = ? AND status = 'held' AND agent_id = ?`)
+        .run(holderKey, agentId, eventId, section, row, seat, agentId).changes === 1
+    );
+  }
+
+  /** Hands a sold seat from one ticket to another (resale); false if the seat is no longer the seller's. */
+  transferSeat(eventId: string, section: string, row: string, seat: string, fromHolder: string, toHolder: string, toAgent: string): boolean {
+    return (
+      this.db
+        .prepare(`UPDATE seats SET holder_key = ?, agent_id = ? WHERE event_id = ? AND section = ? AND row = ? AND seat = ? AND status = 'sold' AND holder_key = ?`)
+        .run(toHolder, toAgent, eventId, section, row, seat, fromHolder).changes === 1
+    );
+  }
+
+  /** Seats an agent currently holds (unexpired), across all its quotes. */
+  heldByAgent(agentId: string): number {
+    return (this.db.prepare(`SELECT COUNT(*) AS n FROM seats WHERE status = 'held' AND agent_id = ? AND hold_until >= ?`).get(agentId, new Date().toISOString()) as { n: number }).n;
+  }
+
+  order(id: string): { id: string; status: string; payer: string | null; amount: string; asset: string; tx: string | null; kind: string } | undefined {
+    return this.db.prepare('SELECT * FROM orders WHERE id = ?').get(id) as never;
+  }
+
+  ordersWithStatus(status: string): { id: string; kind: string; event_id: string; agent_id: string; payer: string | null; amount: string; asset: string; tx: string | null; created_at: string }[] {
+    return this.db.prepare('SELECT * FROM orders WHERE status = ? ORDER BY created_at').all(status) as never;
   }
 
   // ---- fans ----
@@ -237,6 +276,25 @@ export class BoxOfficeDb {
       ? this.db.prepare(`SELECT * FROM listings WHERE status = 'open' AND event_id = ? ORDER BY created_at`).all(eventId)
       : this.db.prepare(`SELECT * FROM listings WHERE status = 'open' ORDER BY created_at`).all()) as unknown as ListingRow[];
   }
+  /** Reserves an open listing for one quote; false if another unexpired quote holds it. */
+  reserveListing(id: string, quoteId: string, seconds: number): boolean {
+    const now = new Date();
+    return (
+      this.db
+        .prepare(`UPDATE listings SET reserved_by = ?, reserved_until = ? WHERE id = ? AND status = 'open' AND (reserved_by IS NULL OR reserved_until < ?)`)
+        .run(quoteId, new Date(now.getTime() + seconds * 1000).toISOString(), id, now.toISOString()).changes === 1
+    );
+  }
+
+  listingReservedFor(id: string, quoteId: string): boolean {
+    const l = this.db.prepare(`SELECT status, reserved_by FROM listings WHERE id = ?`).get(id) as { status: string; reserved_by: string | null } | undefined;
+    return !!l && l.status === 'open' && l.reserved_by === quoteId;
+  }
+
+  openListingForTicket(holderKey: string): boolean {
+    return !!this.db.prepare(`SELECT 1 FROM listings WHERE holder_key = ? AND status = 'open'`).get(holderKey);
+  }
+
   /** Marks an open listing sold; false if someone else got there first. */
   closeListing(id: string, buyerAgentId: string, paymentTx: string): boolean {
     return this.db.prepare(`UPDATE listings SET status = 'sold', buyer_agent_id = ?, payment_tx = ? WHERE id = ? AND status = 'open'`).run(buyerAgentId, paymentTx, id).changes === 1;

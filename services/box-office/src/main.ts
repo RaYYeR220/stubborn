@@ -67,6 +67,8 @@ setInterval(async () => {
   try {
     const a = await office.anchorPending();
     if (a) console.log(JSON.stringify({ level: 'info', msg: 'anchored receipts', ...a }));
+    const refunded = await office.retryFailedRefunds();
+    if (refunded) console.log(JSON.stringify({ level: 'info', msg: 'retried refunds', refunded }));
   } catch (e) {
     console.error(JSON.stringify({ level: 'error', msg: 'anchoring failed', error: (e as Error).message }));
   } finally {

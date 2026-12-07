@@ -11,7 +11,8 @@ import {
 } from '@stubborn/core';
 import { STUBBORN_REGISTRIES } from '@stubborn/chain/credentials';
 import { explorer, readRegisteredData, TESTNET } from '@stubborn/chain';
-import { Office, RefusedError, type QuoteRecord } from './office.ts';
+import { BadRequest, Office, RefusedError, type QuoteRecord } from './office.ts';
+import { bodyLimit } from 'hono/body-limit';
 import { RegistryAgents } from './agents.ts';
 
 type Agent = { agentId: string; key: string };
@@ -32,9 +33,14 @@ export function createApp(office: Office, opts: AppOptions) {
     if (err instanceof RefusedError) {
       return c.json({ error: 'refused', refusal: err.decision.refusal, checks: err.decision.checks, receipt: err.receipt }, 403);
     }
+    if (err instanceof BadRequest) return c.json({ error: 'bad_request', message: err.message }, 400);
+    if (err instanceof SyntaxError) return c.json({ error: 'bad_request', message: 'malformed JSON' }, 400);
+    // Anything else is ours; the detail goes to the log, not to the caller.
     console.error(JSON.stringify({ level: 'error', path: c.req.path, message: err.message }));
-    return c.json({ error: 'bad_request', message: err.message }, 400);
+    return c.json({ error: 'internal_error', message: 'something went wrong on our side' }, 500);
   });
+  app.use('/api/*', bodyLimit({ maxSize: 64 * 1024, onError: (c) => c.json({ error: 'bad_request', message: 'request body too large' }, 413) }));
+  app.use('/a2a', bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ error: 'bad_request', message: 'request body too large' }, 413) }));
 
   /** Requires a valid agent signature over method, path and body. */
   const signed: MiddlewareHandler<Env> = async (c, next) => {
@@ -42,6 +48,37 @@ export function createApp(office: Office, opts: AppOptions) {
     const check = checkRequestSignature({ method: c.req.method, path: c.req.path, body, headers: (n) => c.req.header(n) });
     if (!check.ok) return c.json({ error: 'unsigned', message: check.reason }, 401);
     c.set('agent', { agentId: check.agentId, key: check.key });
+    await next();
+  };
+
+  /**
+   * For anything that changes state: the signing key must be the agent's CIS-8-bound key and the agent Active,
+   * read from the registry (cached for a minute per agent and key). Refusals are recorded, at most one per key
+   * per ten minutes so a flood of junk keys cannot flood the record.
+   */
+  const bindings = new Map<string, { at: number; ok: boolean; check?: { code: string; ok: boolean; detail: string }; owner: string | null }>();
+  const refusedKeys = new Map<string, { at: number; receipt: string }>();
+  const bound: MiddlewareHandler<Env> = async (c, next) => {
+    const { agentId, key } = c.get('agent');
+    const id = `${agentId}:${key}`;
+    let hit = bindings.get(id);
+    if (!hit || Date.now() - hit.at > 60_000) {
+      const facts = await office.cfg.agents.facts(agentId, { requestKey: key });
+      const bad = facts.checks.find((x) => ['agent.registered', 'agent.active', 'agent.keyBinding'].includes(x.code) && !x.ok);
+      hit = { at: Date.now(), ok: !bad, check: bad, owner: facts.ownerAccount };
+      bindings.set(id, hit);
+      if (bindings.size > 5000) bindings.clear();
+    }
+    if (!hit.ok) {
+      let rec = refusedKeys.get(id);
+      if (!rec || Date.now() - rec.at > 600_000) {
+        const receipt = office.receipt({ kind: 'refusal', eventId: 'request', agent: { tokenId: agentId, owner: hit.owner, key }, checks: [hit.check!] });
+        rec = { at: Date.now(), receipt };
+        refusedKeys.set(id, rec);
+        if (refusedKeys.size > 5000) refusedKeys.clear();
+      }
+      return c.json({ error: 'refused', refusal: hit.check, checks: [hit.check], receipt: rec.receipt }, 403);
+    }
     await next();
   };
 
@@ -70,7 +107,11 @@ export function createApp(office: Office, opts: AppOptions) {
     return c.json({ eventId: e.id, capacity: capacity(e), taken: seats });
   });
 
-  app.get('/api/stats', (c) => c.json(office.cfg.db.stats()));
+  let statsCache: { at: number; v: unknown } | null = null;
+  app.get('/api/stats', (c) => {
+    if (!statsCache || Date.now() - statsCache.at > 5000) statsCache = { at: Date.now(), v: office.cfg.db.stats() };
+    return c.json(statsCache.v as object);
+  });
 
   app.get('/api/receipts', (c) => {
     const limit = Math.min(Number(c.req.query('limit') ?? 50), 200);
@@ -133,7 +174,7 @@ export function createApp(office: Office, opts: AppOptions) {
   });
 
   // ---------------------------------------------------------------- buying
-  app.post('/api/quotes', signed, async (c) => {
+  app.post('/api/quotes', signed, bound, async (c) => {
     const a = c.get('agent');
     const body = await c.req.json<{ eventId: string; section: string; quantity: number; ticketKeys: string[] }>();
     return c.json(office.quote({ agentId: a.agentId, requestKey: a.key, ...body }));
@@ -177,7 +218,14 @@ export function createApp(office: Office, opts: AppOptions) {
           const qid = new URL(ctx.resource).pathname.split('/')[3];
           const q = office.peekQuote(qid);
           if (!q) return { ok: false, reason: JSON.stringify({ refusal: { code: 'sale.open', ok: false, detail: 'quote expired' } }) };
-          const { decision, fan, registry, baseline, proof } = await office.decideCheckout(q, { requestKey: q.requestKey, payer: ctx.payer, presentation, challenge });
+          let checked;
+          try {
+            checked = await office.decideCheckout(q, { requestKey: q.requestKey, payer: ctx.payer, presentation, challenge });
+          } catch (e) {
+            if (e instanceof BadRequest) return { ok: false, reason: JSON.stringify({ refusal: { code: 'sale.open', ok: false, detail: e.message } }) };
+            throw e;
+          }
+          const { decision, fan, registry, baseline, proof } = checked;
           if (!decision.ok) {
             const receipt = office.refuse(q, decision, { requestKey: q.requestKey, owner: registry.ownerAccount, proof });
             return { ok: false, reason: JSON.stringify({ refusal: decision.refusal, checks: decision.checks, baseline: { ok: baseline.ok }, receipt }) };
@@ -206,24 +254,24 @@ export function createApp(office: Office, opts: AppOptions) {
   );
 
   // ---------------------------------------------------------------- resale
-  app.post('/api/resale/challenge', signed, async (c) => {
+  app.post('/api/resale/challenge', signed, bound, async (c) => {
     const a = c.get('agent');
     const { holderKey } = await c.req.json<{ holderKey: string }>();
     return c.json(office.listingChallenge(a.agentId, a.key, holderKey));
   });
-  app.post('/api/resale/listings', signed, async (c) => {
+  app.post('/api/resale/listings', signed, bound, async (c) => {
     const a = c.get('agent');
     const body = await c.req.json<{ challengeId: string; price: string; presentation: unknown }>();
     return c.json(json(await office.createListing({ agentId: a.agentId, requestKey: a.key, ...body })));
   });
-  app.post('/api/resale/listings/:id/quote', signed, async (c) => {
+  app.post('/api/resale/listings/:id/quote', signed, bound, async (c) => {
     const a = c.get('agent');
     const { ticketKey } = await c.req.json<{ ticketKey: string }>();
     return c.json(office.resaleQuote({ agentId: a.agentId, requestKey: a.key, listingId: c.req.param('id'), ticketKey }));
   });
 
   // ---------------------------------------------------------------- tickets an agent holds
-  app.get('/api/me/tickets', signed, (c) => c.json({ tickets: office.cfg.db.ticketsOfAgent(c.get('agent').agentId) }));
+  app.get('/api/me/tickets', signed, bound, (c) => c.json({ tickets: office.cfg.db.ticketsOfAgent(c.get('agent').agentId) }));
 
   // ---------------------------------------------------------------- gate
   app.get('/api/gate/:gateId/challenge', (c) => {
