@@ -49,6 +49,7 @@ input, select, textarea { font: inherit; color: inherit; }
 
 .panel { background: var(--raise); border: 1px solid var(--hair); border-radius: var(--radius-lg); padding: 20px; }
 .grid { display: grid; gap: 20px; }
+.grid > * { min-width: 0; }
 .cols-12 { grid-template-columns: repeat(12, 1fr); }
 .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
 @media (max-width: 980px) { .cols-12 > * { grid-column: span 12 !important; } .page { padding: 20px; } .h1 { font-size: 34px; } }

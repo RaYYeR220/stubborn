@@ -215,7 +215,7 @@ export async function baselineFor(tokenId: string | null, note?: string) {
   const hit = badgeCache.get(tokenId);
   if (hit && Date.now() - hit.at < 300_000) return { lets_through: hit.ok, why: hit.why };
   const v = await hostedBadgeCheck(tokenId);
-  const why = v.ok ? `badge #${tokenId} is valid` : `badge check fails${v.issues?.length ? `: ${v.issues.map((i) => (typeof i === 'string' ? i : JSON.stringify(i))).join(', ')}` : ''}`;
+  const why = v.ok ? `badge #${tokenId} is valid` : `badge check fails${v.issues?.length ? `: ${v.issues.map((i) => (typeof i === 'string' ? i : String((i as { message?: string }).message ?? JSON.stringify(i)))).join('; ')}` : ''}`;
   badgeCache.set(tokenId, { at: Date.now(), ok: v.ok, why });
   return { lets_through: v.ok, why };
 }

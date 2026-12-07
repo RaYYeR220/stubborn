@@ -8,7 +8,7 @@ import { useMemo } from 'react';
 export type MapSection = { id: string; name: string; zone: string; rows: number; seatsPerRow: number; arc: [number, number]; sold: number; free: number };
 type Taken = [string, string, string, string][];
 
-const W = 880;
+const W = 920;
 const H = 620;
 const CX = W / 2;
 const CY = H / 2;
@@ -17,9 +17,10 @@ function seatXY(arc: [number, number], rows: number, perRow: number, r: number, 
   // Bowl as an ellipse around the rink; the home end (arc 0) is at the bottom.
   const t = arc[0] + ((s - 0.5) / perRow) * (arc[1] - arc[0]);
   const angle = Math.PI / 2 + t * 2 * Math.PI;
-  const ring = 1 + (r - 1) / Math.max(rows, 1);
-  const rx = 250 + ring * 150;
-  const ry = 150 + ring * 120;
+  // f runs from the boards (0) to the back row (1); rows of every section span the same depth.
+  const f = (r - 1) / Math.max(rows, 1);
+  const rx = 232 + f * 190;
+  const ry = 132 + f * 150;
   return [CX + Math.cos(angle) * rx, CY + Math.sin(angle) * ry];
 }
 
@@ -50,8 +51,8 @@ export function SeatMap({ sections, taken, onSection, highlight }: { sections: M
         <circle cx={CX - 135} cy={CY - 45} r={18} /><circle cx={CX - 135} cy={CY + 45} r={18} />
         <circle cx={CX + 135} cy={CY - 45} r={18} /><circle cx={CX + 135} cy={CY + 45} r={18} />
       </g>
-      <text x={CX} y={CY + 140} textAnchor="middle" fontSize="11" fill="var(--ink-3)" className="mono">HOME END</text>
-      <text x={CX} y={CY - 132} textAnchor="middle" fontSize="11" fill="var(--ink-3)" className="mono">AWAY END</text>
+      <text x={CX} y={CY + 82} textAnchor="middle" fontSize="10" fill="var(--ink-3)" className="mono">HOME END</text>
+      <text x={CX} y={CY - 74} textAnchor="middle" fontSize="10" fill="var(--ink-3)" className="mono">AWAY END</text>
       {dots.map((d) => {
         const st = takenSet.get(d.key);
         const fill = st === 'sold' ? 'var(--accent)' : st === 'held' ? 'var(--pending)' : 'var(--hair-2)';
@@ -59,7 +60,7 @@ export function SeatMap({ sections, taken, onSection, highlight }: { sections: M
         return <circle key={d.key} cx={d.x} cy={d.y} r={st ? 2.6 : 1.7} fill={fill} opacity={dim} onClick={() => onSection?.(d.section)} style={{ cursor: onSection ? 'pointer' : undefined }} />;
       })}
       {sections.map((s) => {
-        const [x, y] = seatXY(s.arc, s.rows, s.seatsPerRow, s.rows + 3, s.seatsPerRow / 2);
+        const [x, y] = seatXY(s.arc, s.rows, s.seatsPerRow, s.rows + 1.4, s.seatsPerRow / 2 + 0.5);
         return (
           <text key={s.id} x={x} y={y} textAnchor="middle" fontSize="11" fill={s.zone === 'home' || s.zone === 'lounge18' ? 'var(--ink)' : 'var(--ink-3)'} className="mono" onClick={() => onSection?.(s.id)} style={{ cursor: 'pointer' }}>
             {s.id}
