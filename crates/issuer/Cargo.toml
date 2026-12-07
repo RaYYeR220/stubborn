@@ -1,0 +1,28 @@
+[package]
+name = "stubborn-issuer"
+version = "0.1.0"
+edition = "2021"
+description = "Web3 ID credential issuance for the Stubborn box office: holder keys and signed attribute commitments."
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+concordium_base = { version = "=11.0.0", default-features = false }
+wasm-bindgen = "=0.2.129"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+hex = "0.4"
+rand = "0.8"
+ed25519-dalek = { version = "2.0", features = ["rand_core"] }
+anyhow = "1.0"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.2", features = ["js"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"

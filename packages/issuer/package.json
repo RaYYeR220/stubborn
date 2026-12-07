@@ -1,0 +1,18 @@
+{
+  "name": "@stubborn/issuer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": { ".": "./src/index.ts", "./*": "./src/*.ts" },
+  "files": ["src", "wasm"],
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "node --test --import tsx test/*.test.ts",
+    "build:wasm": "cargo build --release --target wasm32-unknown-unknown --manifest-path ../../crates/issuer/Cargo.toml && wasm-bindgen --target nodejs --out-dir wasm --out-name stubborn_issuer ../../crates/issuer/target/wasm32-unknown-unknown/release/stubborn_issuer.wasm && node -e \"require('fs').writeFileSync('wasm/package.json', JSON.stringify({ type: 'commonjs' }) + '\n')\""
+  },
+  "dependencies": {
+    "@concordium/web-sdk": "12.1.0"
+  },
+  "devDependencies": { "tsx": "^4.23.15", "typescript": "^7.0.2", "@types/node": "^26.6.11" }
+}
