@@ -1,0 +1,11 @@
+{
+  "name": "stubborn",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test"
+  },
+  "engines": { "node": ">=22" },
+  "packageManager": "pnpm@12.25.1"
+}
