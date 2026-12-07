@@ -87,6 +87,8 @@ Concordium’s own series on agentic commerce asks the four questions a shop put
 | Web3 ID credentials (CIS-4) | Verified Fan credential per agent; one Ticket credential per seat; holder- and issuer-revocable; issued with our WebAssembly issuer built from `concordium_base` | [`<13276,0>`](https://ccdexplorer.io/testnet/instance/13276/0) · [`<13277,0>`](https://ccdexplorer.io/testnet/instance/13277/0) |
 | Agent Registry (CIS-8004) and Verified by Concordium badge | Box office and fans’ agents registered with Agent Cards; deep checks before every deal | [`<12802,0>`](https://ccdexplorer.io/testnet/instance/12802/0) — agents #1950–#1953 |
 | CIS-8 key registry | Each agent’s ed25519 key bound to its owner; every request is signed with it | `<12801,0>` |
+| Agent Registry MCP (hosted) | Fans’ agents ask Concordium’s MCP service `check_badge` on the box office as a second opinion; the badge-only column of the scoreboard uses the same service | `agent-registry-mcp.concordium.com` |
+| A2A | Every Agent Card names a JSON-RPC endpoint: the box office answers what is on sale and how to buy; a fan’s agent takes requests in plain words and acts within its mandate | `/api/a2a/<agent>` |
 | `agentWallet` | Each agent pays and is paid through its own account (opened from the owner’s identity); the box office checks the payer against it | |
 | x402 (`@x402/concordium`) | Payments for sales and fan-to-fan resales, with a `concordium-credential-proof` extension carrying the proof inside the payment | `ccd:4221332d34e1694168c2a0c0b3fd0f27` |
 | Sponsored transactions | Our facilitator pays every payment’s fee; fans never hold CCD | |
