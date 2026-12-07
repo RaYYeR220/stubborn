@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-07T11:48:06.734Z",
+  "at": "2026-12-07T13:42:47.522Z",
   "network": "ccd:4221332d34e1694168c2a0c0b3fd0f27",
   "agentRegistry": {
     "cis8004": "<12802,0>",
@@ -36,7 +36,7 @@
       "badge": "JyP9WtTVphfa9KsxmkufD",
       "wallet": "4BcPDersYvagSraJRPfJR6LzZ1pgUCsRaJotQUu6theo8axJUz",
       "card": "https://stubborn-rayyer.vercel.app/agents/sofie-agent.json",
-      "verifiedFan": "d1038633fed284b2322109ea7add512e56248ddba3e5602a0769b8f7b95ef309",
+      "verifiedFan": "086e9dc28881b54e5b97fbe56f37184e0ac442e23ddcc43cd235364156901841",
       "tickets": 3
     },
     {
@@ -49,6 +49,11 @@
     }
   ],
   "anchors": [
+    {
+      "batch": "47-48",
+      "root": "96c99ea581838d65ce55a55c0f27785169f49af93789824791b05885f27350c4",
+      "tx": "5fa665a99012db8faf70b4a040394e17ad44b64fcc14bee690ea5af3158c33c3"
+    },
     {
       "batch": "36-46",
       "root": "ece8b900794c03c57d226beb41f2565152949232406172c62d8618e46da41f43",

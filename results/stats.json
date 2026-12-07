@@ -1,23 +1,23 @@
 {
-  "at": "2026-12-07T11:48:06.734Z",
+  "at": "2026-12-07T13:42:47.522Z",
   "source": "https://34-88-95-218.sslip.io/api/stats",
   "sold": 7,
   "active": 6,
   "resales": 1,
   "entries": 1,
   "fans": 3,
-  "refusals": 36,
+  "refusals": 48,
   "refusalsByCheck": {
-    "zone.adult": 4,
-    "resale.price": 4,
-    "zone.home": 4,
-    "agent.registered": 3,
-    "agent.keyBinding": 3,
-    "fan.boundToAgent": 3,
-    "fan.credential": 9,
-    "agent.wallet": 3,
-    "cap.perFan": 3
+    "zone.adult": 5,
+    "resale.price": 5,
+    "zone.home": 5,
+    "agent.registered": 4,
+    "agent.keyBinding": 4,
+    "fan.boundToAgent": 4,
+    "fan.credential": 13,
+    "agent.wallet": 4,
+    "cap.perFan": 4
   },
-  "receipts": 46,
-  "anchors": 9
+  "receipts": 59,
+  "anchors": 10
 }
