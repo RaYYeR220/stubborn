@@ -118,7 +118,7 @@ export function decide(registry: RegistryFacts, fan: FanClaims, req: PurchaseReq
   const bound =
     fan.agentId !== null && registry.tokenId !== null && fan.agentId === registry.tokenId &&
     !!fan.holderKey && !!req.fanHolderOnRecord && fan.holderKey.toLowerCase() === req.fanHolderOnRecord.toLowerCase();
-  add('fan.boundToAgent', bound, bound ? `credential issued to agent #${registry.tokenId}` : 'credential was issued to another agent');
+  add('fan.boundToAgent', bound, bound ? `credential issued to agent #${registry.tokenId}` : !fan.valid ? 'no valid credential to match against this agent' : 'credential was issued to another agent');
 
   for (const need of ZONE_NEEDS[req.section.zone]) {
     if (need === 'zone.home') add(need, fan.homeFan, fan.homeFan ? 'home-country resident' : 'home end is reserved for home-country residents');
