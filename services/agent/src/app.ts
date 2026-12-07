@@ -45,6 +45,13 @@ export function createAgentApp(opts: AgentAppOptions) {
     // no earlier runs
   }
   const record = (r: AttackResult) => {
+    // A run whose attack could not execute, or whose badge baseline was unavailable upstream, does not
+    // overwrite a complete earlier row: the board reflects what was measured, not an outage.
+    const prev = scoreboard.get(r.id);
+    if (prev && (r.detail?.startsWith('could not run') || r.baseline.unavailable)) {
+      if (r.baseline.unavailable && !r.detail?.startsWith('could not run')) scoreboard.set(r.id, { ...r, baseline: prev.baseline, at: new Date().toISOString() } as AttackResult);
+      return;
+    }
     scoreboard.set(r.id, { ...r, at: new Date().toISOString() } as AttackResult);
     try {
       mkdirSync(dirname(scoreboardFile), { recursive: true });

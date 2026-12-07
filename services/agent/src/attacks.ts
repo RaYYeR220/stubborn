@@ -20,7 +20,7 @@ export interface AttackResult {
   detail?: string;
   receipt?: string;
   /** What a badge-only gate decides for the agent the attacker presents as. */
-  baseline: { lets_through: boolean; why: string };
+  baseline: { lets_through: boolean; why: string; unavailable?: boolean };
   ms: number;
 }
 
@@ -44,7 +44,8 @@ const randomKey = () => {
 function refusalOf(e: unknown, by: AttackResult['by']) {
   if (e instanceof RefusalError) return { refused: true, by, code: e.refusal?.code, detail: e.refusal?.detail, receipt: e.receipt };
   if (e instanceof MandateError) return { refused: true, by: 'fan agent' as const, code: 'agent.refusedToPay', detail: e.message };
-  return { refused: true, by, code: 'error', detail: (e as Error).message };
+  // An infrastructure failure is not a refusal: it never counts towards the score.
+  return { refused: false, by: 'none' as const, code: 'error', detail: `could not run: ${(e as Error).message}` };
 }
 
 async function expectRefusal(fn: () => Promise<unknown>, by: AttackResult['by']) {
@@ -208,16 +209,37 @@ export const ATTACKS: AttackDef[] = [
   },
 ];
 
+/**
+ * The badge-only baseline: what Concordium's hosted badge check says about the agent an attack claims to be.
+ * A verdict is cached for five minutes. A failed check (the service or the node behind it rate-limited or down)
+ * is not a verdict: it is retried with backoff, never cached, and if it still fails the last real verdict for
+ * that token stands in for it, so an outage upstream cannot change the scoreboard.
+ */
 const badgeCache = new Map<string, { at: number; ok: boolean; why: string }>();
 
-export async function baselineFor(tokenId: string | null, note?: string) {
+const issueText = (i: unknown) => (typeof i === 'string' ? i : String((i as { message?: string }).message ?? JSON.stringify(i)));
+const UPSTREAM_FAILURE = /429|rate.?limit|too many requests|resource.?exhausted|unavailable|timed? ?out|deadline|ECONN|ETIMEDOUT|socket|status code 5\d\d|internal error/i;
+
+function inconclusive(v: Awaited<ReturnType<typeof hostedBadgeCheck>>): boolean {
+  if (v.ok) return false;
+  if (v.status !== 200 || (v as { error?: string }).error) return true;
+  return (v.issues ?? []).some((i) => UPSTREAM_FAILURE.test(issueText(i)));
+}
+
+export async function baselineFor(tokenId: string | null, note?: string): Promise<{ lets_through: boolean; why: string }> {
   if (!tokenId) return { lets_through: true, why: note ?? 'badge check does not cover this' };
   const hit = badgeCache.get(tokenId);
   if (hit && Date.now() - hit.at < 300_000) return { lets_through: hit.ok, why: hit.why };
-  const v = await hostedBadgeCheck(tokenId);
-  const why = v.ok ? `badge #${tokenId} is valid` : `badge check fails${v.issues?.length ? `: ${v.issues.map((i) => (typeof i === 'string' ? i : String((i as { message?: string }).message ?? JSON.stringify(i)))).join('; ')}` : ''}`;
-  badgeCache.set(tokenId, { at: Date.now(), ok: v.ok, why });
-  return { lets_through: v.ok, why };
+  for (const wait of [0, 3000, 8000]) {
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    const v = await hostedBadgeCheck(tokenId).catch(() => null);
+    if (!v || inconclusive(v)) continue;
+    const why = v.ok ? `badge #${tokenId} is valid` : `badge check fails${v.issues?.length ? `: ${v.issues.map(issueText).join('; ')}` : ''}`;
+    badgeCache.set(tokenId, { at: Date.now(), ok: v.ok, why });
+    return { lets_through: v.ok, why };
+  }
+  if (hit) return { lets_through: hit.ok, why: hit.why };
+  throw new Error('badge check unavailable');
 }
 
 export async function runAttack(def: AttackDef, ctx: AttackContext): Promise<AttackResult> {
@@ -228,7 +250,7 @@ export async function runAttack(def: AttackDef, ctx: AttackContext): Promise<Att
   } catch (e) {
     out = { claimedAgent: '?', baselineAgent: null, ...refusalOf(e, 'none'), refused: false, detail: `could not run: ${(e as Error).message}` };
   }
-  const baseline = await baselineFor(out.baselineAgent, out.baselineNote).catch(() => ({ lets_through: true, why: 'badge service unreachable' }));
+  const baseline = await baselineFor(out.baselineAgent, out.baselineNote).catch(() => ({ lets_through: true, why: 'badge check unavailable right now; a badge-only integration would have to guess', unavailable: true }));
   const { baselineAgent: _b, baselineNote: _n, ...rest } = out;
   return { id: def.id, title: def.title, ...rest, baseline, ms: Date.now() - started };
 }
